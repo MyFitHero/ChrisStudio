@@ -200,8 +200,15 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 .event.human-odyssey { border-color: var(--human-odyssey); }
 .event.classified-files { border-color: var(--classified-files); }
 .event.yt.what-if { background: var(--what-if); color: #fff; }
-.event.yt.human-odyssey { background: var(--human-odyssey); color: #fff; }
+.event.yt.human-odyssey { background: var(--human-odyssey); color: #1b1b1a; }
 .event.yt.classified-files { background: var(--classified-files); color: #fff; }
+
+@media (prefers-color-scheme: dark) {
+    /* Dark mode: channel accent colors are light — dark text ensures WCAG AA at 11px */
+    .event.yt.what-if,
+    .event.yt.human-odyssey,
+    .event.yt.classified-files { color: #111110; }
+}
 
 dialog {
     margin: auto; width: min(640px, calc(100vw - 32px));
