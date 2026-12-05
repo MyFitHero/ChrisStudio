@@ -19,7 +19,9 @@ Pipeline complet Node.js/TypeScript qui génère des vidéos YouTube de A à Z :
 - `human-odyssey` — Histoire et civilisations
 - `classified-files` — Mystères et affaires non résolues
 
-**Coût estimé par vidéo :** ~3–5 EUR (ElevenLabs + Claude + ~90 images fal.ai)
+**Coût estimé par vidéo :** ~3–5 EUR (ElevenLabs + Claude + ~90 images kie.ai)
+
+> Passation en cours : lire `HANDOFF.md` avant de modifier le code.
 
 ---
 
