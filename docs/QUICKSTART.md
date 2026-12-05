@@ -1,183 +1,135 @@
-# 🚀 Quick Start Guide
+# Démarrage rapide — ChrisStudio
 
-## 1. Initial Setup (5 minutes)
-
-### Install Dependencies
-```bash
-npm install
-pip install edge-tts
-cp .env.example .env
-```
-
-### Get Your API Keys
-
-#### Claude API (Required)
-1. Go to https://console.anthropic.com/
-2. Sign up / Login
-3. Get your API key
-4. Add to `.env`:
-   ```
-   ANTHROPIC_API_KEY=sk-ant-api03-...
-   ```
-
-#### Pexels API (Required for images/videos)
-1. Go to https://www.pexels.com/api/
-2. Create free account
-3. Get your API key
-4. Add to `.env`:
-   ```
-   PEXELS_API_KEY=563492ad6f917000...
-   ```
-
-## 2. Test Each Component (10 minutes)
-
-### Test Voice Generation
-```bash
-npm run test:tts
-```
-✅ Creates 3 audio files in `output/tests/`
-
-### Test Asset Collection
-```bash
-npm run test:assets
-```
-✅ Downloads 3 images/videos from Pexels
-
-## 3. Generate Your First Video! 🎬
-
-### Option A: Full Automated Pipeline (Recommended)
-```bash
-npm run generate:full what-if "What if humans could breathe underwater?"
-```
-
-This will:
-1. Generate script with Claude (~30 seconds)
-2. Generate narration with Edge TTS (~1 minute)
-3. Download 5-6 assets from Pexels (~2 minutes)
-4. Compose video with FFmpeg (~3-5 minutes)
-5. Output: Final MP4 in `output/videos/`
-
-**Total time: ~7-10 minutes** ⏱️
-
-### Option B: Script + Audio Only (Faster)
-```bash
-npm run generate what-if "What if gravity suddenly stopped?"
-```
-
-Output: Script JSON + MP3 audio file
-
-## 4. Available Channels
-
-### 🌌 What If... (Sci-Fi / Hypothetical)
-```bash
-npm run generate:full what-if "What if [scenario]?"
-```
-**Best topics:**
-- Future scenarios
-- Scientific hypotheticals  
-- "What if Earth had two moons?"
-- "What if we could time travel?"
-
-### 🏛️ The Human Odyssey (History)
-```bash
-npm run generate:full human-odyssey "The [historical topic]"
-```
-**Best topics:**
-- Historical events
-- Ancient civilizations
-- "The Fall of Rome"
-- "Ancient Egyptian Engineering"
-
-### 🔍 Classified Files (Mysteries)
-```bash
-npm run generate:full classified-files "The mystery of [topic]"
-```
-**Best topics:**
-- Unsolved mysteries
-- Strange phenomena
-- "The Bermuda Triangle"
-- "Area 51 Secrets"
-
-## 5. Check Your Outputs
-
-```bash
-# View generated files
-ls -lh output/videos/
-ls -lh output/audio/
-ls -lh output/scripts/
-
-# Play audio
-mpv output/audio/what-if-*.mp3
-
-# Watch video
-mpv output/videos/what-if-*.mp4
-```
-
-## 6. Troubleshooting
-
-### "ANTHROPIC_API_KEY not found"
-- Make sure `.env` file exists
-- Check the key is correct (starts with `sk-ant-`)
-
-### "PEXELS_API_KEY not found"
-- You can still generate script + audio
-- But video generation needs Pexels
-- See [docs/PEXELS_SETUP.md](PEXELS_SETUP.md)
-
-### "FFmpeg error"
-```bash
-# Make sure FFmpeg is installed
-ffmpeg -version
-
-# Install if needed (Ubuntu/Debian)
-sudo apt install ffmpeg
-```
-
-### "Edge TTS error"
-```bash
-# Reinstall edge-tts
-pip install --upgrade edge-tts
-
-# Test it
-edge-tts --list-voices | grep "en-"
-```
-
-## 7. Next Steps
-
-1. **Customize voices**: Edit `src/config/channels.ts`
-2. **Adjust prompts**: Edit `src/services/script-generator.ts`
-3. **Add music**: Extend `video-composer.ts` to add background music
-4. **Upload to YouTube**: Use YouTube Data API v3
-
-## 8. Tips for Best Results
-
-### Topic Ideas
-- ✅ Specific and intriguing
-- ✅ Not too narrow (needs visual content)
-- ✅ Engaging questions
-- ❌ Too broad ("History of the world")
-- ❌ Too obscure (no Pexels content)
-
-### Good Examples:
-- "What if the Internet suddenly disappeared?"
-- "The rise and fall of the Roman Empire"
-- "The mystery of the Voynich manuscript"
-
-### Video Length
-- Default: 9 minutes (~540 seconds)
-- Adjust in script prompts if needed
-- Pexels clips usually 5-10 seconds each
-
-## Need Help?
-
-Check the full [README.md](../README.md) or open an issue on GitHub!
+> Générer ta première vidéo YouTube documentaire en ~15 minutes.
 
 ---
 
-**Ready?** Try this command now:
+## 1. Prérequis
+
+| Outil | Version | Vérification |
+|-------|---------|--------------|
+| Node.js | 18+ | `node -v` |
+| FFmpeg | Toute version récente | `ffprobe -version` |
+
+**Windows** — FFmpeg : télécharge sur [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/), extrais dans `C:\ffmpeg`, ajoute `C:\ffmpeg\bin` au PATH, rouvre le terminal.
+
+---
+
+## 2. Installation
 
 ```bash
-npm run generate:full what-if "What if artificial intelligence surpassed human intelligence?"
+git clone https://github.com/MyFitHero/ChrisStudio.git
+cd ChrisStudio
+npm install
+cp .env.example .env
 ```
 
-🎬 Happy creating! 🚀
+---
+
+## 3. Clés API (édite `.env`)
+
+### Obligatoires
+
+```env
+# Claude — scripts, prompts images, métadonnées SEO
+ANTHROPIC_API_KEY=sk-ant-...
+
+# ElevenLabs — synthèse vocale
+ELEVENLABS_API_KEY=...
+
+# Au moins une source d'images IA
+KIE_API_KEY=...        # https://kie.ai/api-key  (recommandé, moins cher)
+# ou :
+# FAL_KEY=...          # https://fal.ai/dashboard/keys
+
+# Pexels — images stock (secours automatique si l'image IA échoue)
+PEXELS_API_KEY=...     # https://www.pexels.com/api/  (gratuit)
+```
+
+### Coût indicatif par vidéo
+
+| Service | Coût estimé |
+|---------|------------|
+| Anthropic (Claude Opus 5.5) | ~0.10–0.30 EUR |
+| ElevenLabs | ~0.50–1.50 EUR |
+| kie.ai (~90 images IA) | ~2–3 EUR |
+| Pexels | Gratuit |
+| **Total** | **~3–5 EUR** |
+
+---
+
+## 4. Lancer le serveur
+
+```bash
+npm run server:dev
+```
+
+Ouvre **http://localhost:3000** dans ton navigateur.
+
+---
+
+## 5. Générer ta première vidéo (interface web)
+
+1. Choisis une chaîne (What If, Human Odyssey, Classified Files)
+2. Entre un sujet, ex : *"Et si l'IA devenait consciente ?"*
+3. Clique **Générer** (ou utilise le bouton IA pour des suggestions automatiques)
+4. Suis la progression en temps réel (~10–15 min)
+5. Vidéo prête dans `output/videos/`
+
+---
+
+## 6. Générer en ligne de commande
+
+```bash
+# Pipeline complet (script + voix + images IA + montage)
+npm run generate:full what-if "Et si l'IA devenait consciente ?"
+npm run generate:full human-odyssey "La chute de Rome"
+npm run generate:full classified-files "Le mystère du triangle des Bermudes"
+```
+
+---
+
+## 7. Chaînes disponibles
+
+| ID | Nom | Style | Voice ID ElevenLabs |
+|----|-----|-------|---------------------|
+| `what-if` | What If... | Sci-fi, futuriste | `gnPxliFHTp6OK2tcoA6i` |
+| `human-odyssey` | The Human Odyssey | Historique, documentaire | `QIhD5ivPGEoYZQDocuHI` |
+| `classified-files` | Classified Files | Mystère, noir | `2gPFXx8pN3Avh27Dw5Ma` |
+
+---
+
+## 8. Résolution des problèmes courants
+
+### "ANTHROPIC_API_KEY not found"
+Vérifie que le fichier `.env` existe à la racine et que la clé commence par `sk-ant-`.
+
+### "ELEVENLABS_API_KEY not found"
+La voix ne peut pas être générée. Ajoute `ELEVENLABS_API_KEY=` dans `.env`.
+
+### "No image provider configured"
+Ajoute au moins `KIE_API_KEY=` ou `FAL_KEY=` dans `.env`.
+Ou force le mode Pexels : `VISUAL_SOURCE=pexels` dans `.env` (stock uniquement, sans images IA).
+
+### "ffprobe not found" / "ffmpeg not recognized"
+FFmpeg n'est pas dans le PATH.
+- **Windows** : vérifie que `C:\ffmpeg\bin` est dans les variables d'environnement → rouvre le terminal.
+- **Linux** : `sudo apt install ffmpeg`
+- **Mac** : `brew install ffmpeg`
+
+### "Cannot find module './dist/...'"
+Le TypeScript n'est pas compilé : `npm run build`.
+
+---
+
+## 9. Étapes suivantes
+
+- **Connecter YouTube** : dépose `secrets/youtube_oauth_client.json` et connecte chaque chaîne depuis le dashboard (onglet Chaînes)
+- **Ajouter de la musique** : place des fichiers MP3 dans `assets/music/ambient/`, `assets/music/epic/`, etc.
+- **Scheduler automatique** : active `AUTO_SCHEDULER=true` dans `.env` (attention : dépense des crédits API sans surveillance)
+
+---
+
+Voir aussi :
+- [ARCHITECTURE.md](ARCHITECTURE.md) — vue complète du pipeline et des services
+- [README.md](../README.md) — guide d'installation complet
