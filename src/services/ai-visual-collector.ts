@@ -48,9 +48,9 @@ export class AiVisualCollector {
     this.concurrency = Math.max(1, concurrency);
   }
 
-  async collect(channel: Channel, topic: string, requests: VisualRequest[]): Promise<Asset[]> {
+  async collect(channel: Channel, topic: string, requests: VisualRequest[], artDirection?: string): Promise<Asset[]> {
     console.log(`\n🖼️  Writing ${requests.length} image prompts...`);
-    const prompts = await this.promptWriter.writePrompts(channel, topic, requests);
+    const prompts = await this.promptWriter.writePrompts(channel, topic, requests, artDirection);
 
     console.log(`🎨 Generating ${requests.length} images with ${this.generator.model} (x${this.concurrency} parallel)...\n`);
     const results: Array<Asset | null> = new Array(requests.length).fill(null);

@@ -52,9 +52,9 @@ export interface ColorGradeConfig {
 
 // Map themes to appropriate color grades
 const THEME_COLOR_GRADES: Record<string, ColorGrade> = {
-  'sci-fi': 'cinematic_blue_orange',
+  'corporate': 'cinematic_blue_orange',
   'historical': 'warm_vintage',
-  'mysterious': 'mysterious_dark'
+  'industrial': 'mysterious_dark'
 };
 
 // Effects suitable for different content types
@@ -104,7 +104,7 @@ export class VisualEffectsEngine {
   /**
    * Get color grade for a theme
    */
-  getColorGrade(theme: 'sci-fi' | 'historical' | 'mysterious'): ColorGrade {
+  getColorGrade(theme: 'corporate' | 'historical' | 'industrial'): ColorGrade {
     return THEME_COLOR_GRADES[theme] || 'neutral';
   }
 

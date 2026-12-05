@@ -32,9 +32,9 @@ export interface MusicConfig {
 }
 
 const THEME_TO_MOOD: Record<string, MusicMood> = {
-  'sci-fi': 'epic',
+  'corporate': 'ambient',
   'historical': 'orchestral',
-  'mysterious': 'mysterious'
+  'industrial': 'mysterious'
 };
 
 const DEFAULT_CONFIG: Required<MusicConfig> = {
@@ -115,7 +115,7 @@ export class MusicManager {
    * Select a music track based on theme and required duration
    */
   async selectTrack(
-    theme: 'sci-fi' | 'historical' | 'mysterious',
+    theme: 'corporate' | 'historical' | 'industrial',
     requiredDuration: number
   ): Promise<MusicTrack | null> {
     await this.initialize();
@@ -292,7 +292,7 @@ export class MusicManager {
   /**
    * Check if music is available for a given theme
    */
-  async hasMusicForTheme(theme: 'sci-fi' | 'historical' | 'mysterious'): Promise<boolean> {
+  async hasMusicForTheme(theme: 'corporate' | 'historical' | 'industrial'): Promise<boolean> {
     await this.initialize();
     const mood = THEME_TO_MOOD[theme];
     const tracks = this.trackCache.get(mood) || [];

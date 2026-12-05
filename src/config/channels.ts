@@ -1,28 +1,28 @@
 import { Channel } from '../types/index.js';
 
 export const channels: Record<string, Channel> = {
-  'what-if': {
-    id: 'what-if',
-    aiImageStyle: 'cinematic sci-fi concept art, photorealistic, dramatic volumetric lighting, teal and orange palette, wide-angle, highly detailed, film still',
-    name: 'What If Science',
-    description: 'Hypothetical scenarios and future possibilities',
+  'rise-and-ruin': {
+    id: 'rise-and-ruin',
+    aiImageStyle: 'premium business documentary still, photorealistic, cool corporate interiors and city skylines, controlled teal and amber palette, shallow depth of field, 35mm, highly detailed',
+    name: 'Rise & Ruin',
+    description: 'How great companies rise, dominate and collapse',
     assetReuseMix: {
       evergreen: 0.6,
       episode_specific: 0.4
     },
     pacing: {
-      minShotSeconds: 4,
+      minShotSeconds: 5,
       maxShotSeconds: 7
     },
     visualMix: {
-      image: 0.8,
-      video: 0.2
+      image: 0.85,
+      video: 0.15
     },
     branding: {
-      stingText: '{ChannelName} presents',
-      softCtaText: 'If you like these thought experiments, subscribe for more.',
-      finalCtaText: 'Subscribe and turn on notifications so you don\'t miss what\'s next.',
-      outroTeaserText: 'Next time, we\'ll push the scenario even further.',
+      stingText: '{ChannelName}',
+      softCtaText: 'If you like business stories told properly, subscribe.',
+      finalCtaText: 'Subscribe so you don\'t miss the next rise, or the next ruin.',
+      outroTeaserText: 'Next time: another empire that thought it could not fall.',
       overlay: {
         stingStartSeconds: 7,
         stingDurationSeconds: 3,
@@ -30,33 +30,33 @@ export const channels: Record<string, Channel> = {
         softCtaDurationSeconds: 5
       },
       overlayStyle: {
-        fontSize: 50,
+        fontSize: 48,
         fontColor: 'white',
-        boxColor: '0x001a33',
-        boxOpacity: 0.48,
+        boxColor: '0x0b1e2d',
+        boxOpacity: 0.5,
         boxBorderW: 18
       }
     },
     style: {
-      theme: 'sci-fi',
-      musicGenre: 'epic-cinematic',
-      visualStyle: 'futuristic-conceptual',
+      theme: 'corporate',
+      musicGenre: 'tense-ambient',
+      visualStyle: 'business-documentary',
       colorGrading: 'blue-orange'
     },
     voice: {
       provider: 'elevenlabs',
       voiceId: 'gnPxliFHTp6OK6tcoA6i',
       language: 'en-US',
-      stability: 0.5,
+      stability: 0.55,
       similarityBoost: 0.75,
       style: 0.1
     }
   },
-  'human-odyssey': {
-    id: 'human-odyssey',
-    aiImageStyle: 'cinematic historical documentary still, photorealistic period-accurate reconstruction, warm golden-hour light, film grain, 35mm, highly detailed',
-    name: 'The Human Odyssey',
-    description: 'History and civilization exploration',
+  'failure-point': {
+    id: 'failure-point',
+    aiImageStyle: 'sober engineering documentary still, photorealistic reconstruction, overcast natural light, muted steel and concrete tones, technical precision, wide establishing framing, film grain, highly detailed',
+    name: 'Failure Point',
+    description: 'Industrial and engineering disasters, explained calmly and precisely',
     assetReuseMix: {
       evergreen: 0.7,
       episode_specific: 0.3
@@ -66,14 +66,65 @@ export const channels: Record<string, Channel> = {
       maxShotSeconds: 8
     },
     visualMix: {
+      image: 0.85,
+      video: 0.15
+    },
+    branding: {
+      stingText: '{ChannelName}',
+      softCtaText: 'If you value calm, precise explanations of what went wrong, subscribe.',
+      finalCtaText: 'Subscribe for the next investigation.',
+      outroTeaserText: 'Next time: a single decision that brought down a structure built to last a century.',
+      overlay: {
+        stingStartSeconds: 7,
+        stingDurationSeconds: 3,
+        softCtaStartSeconds: 80,
+        softCtaDurationSeconds: 5
+      },
+      overlayStyle: {
+        fontSize: 46,
+        fontColor: 'white',
+        boxColor: '0x1a1a1a',
+        boxOpacity: 0.55,
+        boxBorderW: 18
+      }
+    },
+    style: {
+      theme: 'industrial',
+      musicGenre: 'dark-ambient',
+      visualStyle: 'engineering-reconstruction',
+      colorGrading: 'desaturated-cold'
+    },
+    voice: {
+      provider: 'elevenlabs',
+      voiceId: '2gPFXx8pN3Avh27Dw5Ma',
+      language: 'en-US',
+      stability: 0.65,
+      similarityBoost: 0.75,
+      style: 0.05
+    }
+  },
+  'human-odyssey': {
+    id: 'human-odyssey',
+    aiImageStyle: 'cinematic historical documentary still, photorealistic period-accurate reconstruction of everyday life, warm golden-hour light, film grain, 35mm, highly detailed',
+    name: 'The Human Odyssey',
+    description: 'How ordinary people actually lived throughout history',
+    assetReuseMix: {
+      evergreen: 0.7,
+      episode_specific: 0.3
+    },
+    pacing: {
+      minShotSeconds: 7,
+      maxShotSeconds: 8
+    },
+    visualMix: {
       image: 0.9,
       video: 0.1
     },
     branding: {
-      stingText: '{ChannelName} presents',
-      softCtaText: 'If you enjoy human history told cinematically, subscribe.',
+      stingText: '{ChannelName}',
+      softCtaText: 'If you enjoy history told through the lives of ordinary people, subscribe.',
       finalCtaText: 'Subscribe and turn on notifications for the next chapter.',
-      outroTeaserText: 'In our next journey, we\'ll uncover another hidden origin.',
+      outroTeaserText: 'Next time, we step into another century and spend a day there.',
       overlay: {
         stingStartSeconds: 7,
         stingDurationSeconds: 3,
@@ -101,57 +152,6 @@ export const channels: Record<string, Channel> = {
       stability: 0.6,
       similarityBoost: 0.8,
       style: 0
-    }
-  },
-  'classified-files': {
-    id: 'classified-files',
-    aiImageStyle: 'noir investigative documentary still, desaturated cold tones, low-key lighting, archival film grain, moody, photorealistic, highly detailed',
-    name: 'Classified Files',
-    description: 'Mysteries and unexplained phenomena',
-    assetReuseMix: {
-      evergreen: 0.8,
-      episode_specific: 0.2
-    },
-    pacing: {
-      minShotSeconds: 6,
-      maxShotSeconds: 8
-    },
-    visualMix: {
-      image: 0.85,
-      video: 0.15
-    },
-    branding: {
-      stingText: '{ChannelName} presents',
-      softCtaText: 'For more case files like this, subscribe.',
-      finalCtaText: 'Subscribe and turn on notifications to stay informed.',
-      outroTeaserText: 'Next file: a case that should not exist on paper.',
-      overlay: {
-        stingStartSeconds: 7,
-        stingDurationSeconds: 3,
-        softCtaStartSeconds: 80,
-        softCtaDurationSeconds: 5
-      },
-      overlayStyle: {
-        fontSize: 48,
-        fontColor: 'white',
-        boxColor: 'black',
-        boxOpacity: 0.55,
-        boxBorderW: 18
-      }
-    },
-    style: {
-      theme: 'mysterious',
-      musicGenre: 'dark-ambient',
-      visualStyle: 'noir-documentary',
-      colorGrading: 'desaturated-cold'
-    },
-    voice: {
-      provider: 'elevenlabs',
-      voiceId: '2gPFXx8pN3Avh27Dw5Ma',
-      language: 'en-US',
-      stability: 0.4,
-      similarityBoost: 0.7,
-      style: 0.2
     }
   }
 };

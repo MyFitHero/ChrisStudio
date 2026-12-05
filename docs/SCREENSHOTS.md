@@ -15,7 +15,7 @@
 │                                │                               │
 │  Select Channel                │  ┌─────────────────────────┐ │
 │  ┌──────────────────────────┐ │  │ What If AI Became...    │ │
-│  │ What If...            ▼  │ │  │ 📺 what-if              │ │
+│  │ Rise & Ruin            ▼  │ │  │ 📺 rise-and-ruin              │ │
 │  └──────────────────────────┘ │  │ 📅 Jan 13  🕐 10:30    │ │
 │                                │  │ [🎬 Video] [🎵 Audio]  │ │
 │  📺 Hypothetical scenarios and │  └─────────────────────────┘ │
@@ -59,7 +59,7 @@
 ╔══════════════════════════════════════════════════════════════════╗
 ║ LIVE LOG:                                                        ║
 ║ 🚀 Generation started (Job ID: 1736760000000)                   ║
-║ 📺 Channel: What If...                                           ║
+║ 📺 Channel: Rise & Ruin                                           ║
 ║ 📝 Topic: What if AI became conscious tomorrow?                 ║
 ║ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ║
 ║ 📝 STEP 1/5: Generating script with Claude AI...                ║
@@ -67,7 +67,7 @@
 ║    Duration: 9:00                                                ║
 ║    Sections: 6                                                   ║
 ║ 🎤 STEP 2/5: Generating narration with Edge TTS...              ║
-║ ✅ Audio generated: ./output/audio/what-if-1736760000000.mp3    ║
+║ ✅ Audio generated: ./output/audio/rise-and-ruin-1736760000000.mp3    ║
 ║ 🎨 STEP 3/5: Collecting visual assets from Pexels...            ║
 ║ [1/6] Searching: "artificial intelligence consciousness"         ║
 ║ ✅ Found image: https://...                                      ║
@@ -87,7 +87,7 @@
 ╚══════════════════════════════════════════════════════════════════╝
 
 ┌────────────────────────────────────────────────────────────────┐
-│  🎬 Video Path: /output/videos/what-if-1736760000000.mp4      │
+│  🎬 Video Path: /output/videos/rise-and-ruin-1736760000000.mp4      │
 │  ⏱️ Generation Time: ~7-10 minutes                             │
 │  📊 Quality: 1080p, 30fps                                      │
 └────────────────────────────────────────────────────────────────┘

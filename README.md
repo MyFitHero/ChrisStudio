@@ -6,14 +6,20 @@ Studio de production automatisee de videos YouTube style documentaire avec IA.
 
 ## Chaines
 
-### 1. What If...
-Scenarios hypothetiques et possibilites futures. Explore des questions "et si..." avec un storytelling captivant.
+Trois chaines en anglais, avec pistes audio FR et ES, choisies apres un audit des niches en decembre 2026. Chaque chaine a sa bible dans `src/studio/bibles/`.
 
-### 2. The Human Odyssey
-Exploration de l'histoire et des civilisations. Contenu documentaire sur les evenements historiques.
+### 1. Rise & Ruin
+Comment les grandes entreprises montent, dominent puis s'effondrent (Kodak, Nokia, Blockbuster...). Une lecon de strategie par episode.
 
-### 3. Classified Files
-Mysteres et phenomenes inexpliques. Contenu investigatif sur les affaires non resolues.
+### 2. Failure Point
+Catastrophes industrielles et techniques, expliquees calmement et precisement a partir des rapports d'enquete.
+
+### 3. The Human Odyssey
+La vie quotidienne des gens ordinaires a travers l'histoire (« une journee dans la vie de... »).
+
+## Le studio
+
+Chaque video est produite par une societe de production virtuelle : showrunner, documentaliste, scenariste, verificateur des faits, redacteur en chef, directeur artistique, post-production, localisation, packaging, conformite et controleur de gestion. Chaque role a sa charte et ses portes de qualite. **Aucune video n'est publiee sans ta validation.** Details dans [docs/STUDIO.md](docs/STUDIO.md).
 
 ## Prerequis
 
@@ -88,19 +94,21 @@ npm start
 Ouvre **http://localhost:3000**
 
 1. Choisis ta chaine
-2. Entre un sujet
-3. Clique "Generer la video"
-4. Attends ~5-10 min
-5. Video prete dans `output/videos/`
+2. Entre un sujet, ou laisse vide : le showrunner choisit
+3. Clique « Lancer la production »
+4. Attends ~20-40 min (recherche, controles, montage, doublage)
+5. Clique « Valider », lis le dossier de relecture, puis approuve ou renvoie avec tes notes
+6. Une fois approuvee, clique « Publier »
 
 ### Ligne de commande
 
 ```bash
-# Pipeline complet
-npm run generate:full what-if "Et si l'IA devenait consciente?"
+# Production complete par le studio (sujet facultatif)
+npm run generate:full rise-and-ruin "How Blockbuster lost to Netflix"
+npm run generate:full failure-point
 
-# Script + audio seulement
-npm run generate what-if "Et si la gravite disparaissait?"
+# Script seul (sans controles du studio)
+npm run generate human-odyssey "A day in the life of a Roman legionary"
 
 # Tests
 npm run test:tts      # Test voix
@@ -113,6 +121,11 @@ npm run test:video    # Test FFmpeg
 | Fonctionnalite | Statut |
 |----------------|--------|
 | Multi-chaines (3 chaines) | OK |
+| Studio : roles, chartes, portes de qualite, journal | OK |
+| Recherche web sourcee + verification des faits | OK |
+| Validation humaine obligatoire avant publication | OK |
+| Pistes audio doublees FR / ES | OK |
+| Controle du budget (mensuel et par video) | OK |
 | Generation de scripts IA (Claude Opus 5.5) | OK |
 | Images IA par plan (fal.ai / Flux) | OK |
 | Synthese vocale pro (ElevenLabs) | OK |
@@ -174,9 +187,9 @@ output/
 
 | Chaine | Voice ID ElevenLabs |
 |--------|---------------------|
-| What If | `gnPxliFHTp6OK2tcoA6i` |
-| Human Odyssey | `QIhD5ivPGEoYZQDocuHI` |
-| Classified Files | `2gPFXx8pN3Avh27Dw5Ma` |
+| Rise & Ruin | `gnPxliFHTp6OK6tcoA6i` |
+| Failure Point | `2gPFXx8pN3Avh27Dw5Ma` |
+| The Human Odyssey | `QIhD5ivPGEoYZQDocuHI` |
 
 ## Musique (optionnel)
 
@@ -205,11 +218,13 @@ assets/sfx/
 
 ## Cout estime par video
 
-- **ElevenLabs**: ~0.50-1.50 EUR (10 min narration)
-- **Claude**: ~0.30-0.80 EUR (script + metadonnees + prompts d'images)
-- **fal.ai**: ~2-3 EUR (~90 images Flux dev a ~1 MP)
-- **Pexels**: Gratuit
-- **Total**: ~0.60-1.70 EUR/video
+- **Claude** : ~1-2 EUR (recherche web, script et revisions, controles, packaging)
+- **ElevenLabs** : ~1.50-4 EUR (narration EN + pistes FR et ES)
+- **Images IA** : ~2-3 EUR (~90 images)
+- **Pexels** : gratuit
+- **Total** : ~6-8 EUR par video, soit ~160-210 EUR/mois a 2 videos/semaine/chaine
+
+Le cout reel de chaque video figure dans son dossier de relecture. Les plafonds se reglent avec `MONTHLY_BUDGET_EUR` et `VIDEO_BUDGET_EUR`.
 
 ## Licence
 

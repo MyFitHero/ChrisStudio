@@ -4,28 +4,30 @@
 
 ---
 
-## Pipeline de génération vidéo
+## Pipeline de production (le studio)
+
+Chaque vidéo traverse la société de production décrite dans [STUDIO.md](STUDIO.md) :
 
 ```
-Sujet (texte libre)
+Sujet (facultatif)
     ↓
-[1] GÉNÉRATION SCRIPT        Claude Opus 5.5 → JSON structuré (3 actes)
+[1] SHOWRUNNER         commande d'épisode (angle, thèse) selon la bible de la chaîne
+[2] CONFORMITÉ         contrôle du sujet → escalade si bloqué
+[3] DOCUMENTALISTE     recherche web (Claude + web_search) → dossier sourcé
+[4] SCÉNARISTE         script à partir du dossier uniquement
+    ↳ VÉRIFICATEUR     faits contrôlés → renvoi si problème critique ou majeur
+    ↳ RÉDACTION        accroche, structure, rythme → renvoi (3 versions max, puis escalade)
+[5] DIRECTION ARTIST.  palette, motifs, règle « pas de personne réelle identifiable »
+[6] POST-PRODUCTION    voix ElevenLabs → images IA (kie.ai/fal.ai, Pexels en secours) → FFmpeg 1080p → sous-titres
+[7] LOCALISATION       traduction + pistes audio FR / ES ajustées à la durée de la vidéo
+[8] PACKAGING          titre, miniature, description avec chapitres + sources + mention IA
+[9] CONFORMITÉ         contrôle éditorial et technique final → veto possible
+[10] CHRISTOPHE        dossier de relecture → approuver ou renvoyer avec notes
     ↓
-[2] SUJETS & MÉTADONNÉES     Claude Opus 5.5 → titres YouTube, tags, description SEO
-    ↓
-[3] VOIX                     ElevenLabs → narration MP3 (voix par chaîne)
-    ↓
-[4] VISUELS IA               kie.ai / fal.ai → 1 image générée par plan narratif
-    ↑ fallback Pexels si l'image IA échoue
-    ↓
-[5] TÉLÉCHARGEMENT           Téléchargement local des assets
-    ↓
-[6] SOUS-TITRES              subtitle-generator.ts → fichiers .srt (EN + FR optionnel)
-    ↓
-[7] MONTAGE VIDEO            FFmpeg → MP4 1080p 30fps (effets Ken Burns, transitions)
-    ↓
-[8] UPLOAD YOUTUBE           YouTube Data API v3 → publication programmée par chaîne
+Publication YouTube (refusée par le serveur sans approbation)
 ```
+
+Le contrôleur de gestion vérifie le budget avant chaque étape payante. Le journal `output/productions/<id>/journal.json` trace chaque décision.
 
 ---
 
@@ -33,8 +35,19 @@ Sujet (texte libre)
 
 ```
 src/
+├── studio/
+│   ├── charters/*.md            # Chartes de mission, une par rôle
+│   ├── bibles/*.md              # Bibles des 3 chaînes
+│   ├── roles/*.ts               # Showrunner, documentaliste, scénariste, vérificateur, rédaction,
+│   │                            #   direction artistique, localisation, packaging, conformité
+│   ├── role-runner.ts           # Charte + bible + tâche → livrable JSON validé (zod), 1 correction max
+│   ├── production-director.ts   # Portes de qualité, renvois, escalades
+│   ├── production-journal.ts    # Journal, livrables et dossier de relecture par vidéo
+│   ├── cost-ledger.ts           # Contrôleur de gestion
+│   └── review.ts                # Dossier de relecture (review.md)
+│
 ├── config/
-│   ├── channels.ts              # Config des 3 chaînes (voix, style, prompts, pacing)
+│   ├── channels.ts              # Config des 3 chaînes (voix, style visuel, rythme)
 │   └── youtube-channels.ts      # IDs YouTube (UC...), handles, catégories
 │
 ├── services/
@@ -71,7 +84,7 @@ src/
 │   └── youtube-publish-store.ts # Suivi des publications
 │
 ├── workflows/
-│   └── full-video-pipeline.ts   # Orchestration complète (toutes les étapes)
+│   └── full-video-pipeline.ts   # Post-production d'un script validé (renderEpisode)
 │
 ├── server.ts                    # Express + Socket.IO (interface web + progression)
 └── cli.ts                       # Entrée CLI
@@ -81,11 +94,11 @@ src/
 
 ## Chaînes configurées
 
-| Chaîne | Style | Voice ID ElevenLabs | Visuels |
+| Chaîne | Thème | Voice ID ElevenLabs | Visuels |
 |--------|-------|---------------------|---------|
-| `what-if` | Sci-fi / futuriste | `gnPxliFHTp6OK2tcoA6i` | Images IA bleutées |
-| `human-odyssey` | Historique / documentaire | `QIhD5ivPGEoYZQDocuHI` | Images IA sépia/vintage |
-| `classified-files` | Mystère / noir | `2gPFXx8pN3Avh27Dw5Ma` | Images IA désaturées |
+| `rise-and-ruin` | Ascension et chute d'entreprises | `gnPxliFHTp6OK6tcoA6i` | Bureaux, skylines, sarcelle et ambre |
+| `failure-point` | Catastrophes industrielles, ton sobre | `2gPFXx8pN3Avh27Dw5Ma` | Reconstitutions techniques, acier et béton |
+| `human-odyssey` | Vie quotidienne dans l'histoire | `QIhD5ivPGEoYZQDocuHI` | Scènes d'époque, lumière dorée |
 
 ---
 
@@ -93,14 +106,15 @@ src/
 
 | Composant | Technologie | Coût |
 |-----------|-------------|------|
-| Scripts & prompts IA | Claude Opus 5.5 (`@anthropic-ai/sdk`) | ~0.10–0.30 EUR |
+| Recherche, scripts, contrôles | Claude Opus 5.5 (`@anthropic-ai/sdk`) | ~1–2 EUR |
 | Voix | ElevenLabs (`eleven_multilingual_v2`) | ~0.50–1.50 EUR |
 | Images IA (principal) | kie.ai (`z-image` par défaut) ou fal.ai | ~2–3 EUR (~90 images) |
 | Images stock (secours) | Pexels API | Gratuit |
 | Montage | FFmpeg | Gratuit |
 | Sous-titres | subtitle-generator.ts (interne) | Gratuit |
 | Upload | YouTube Data API v3 | Gratuit |
-| **Total estimé** | | **~3–5 EUR/vidéo** |
+| Pistes FR / ES | ElevenLabs + traduction Claude | ~1,5–2,5 EUR |
+| **Total estimé** | | **~6–8 EUR/vidéo** |
 
 ---
 
@@ -158,8 +172,8 @@ script-generator.ts (Claude)
 
 ```bash
 npm run server:dev                                    # Interface web (http://localhost:3000)
-npm run generate:full what-if "Et si l'IA..."        # Pipeline CLI complet
-npm run generate:full human-odyssey "Les Romains..."
+npm run generate:full rise-and-ruin "How Blockbuster lost to Netflix"  # Production complète
+npm run generate:full failure-point                                    # Le showrunner choisit
 npm test                                              # Vitest
 npm run build                                         # Compilation TypeScript
 ```
@@ -170,6 +184,9 @@ npm run build                                         # Compilation TypeScript
 
 | Fonctionnalité | Statut |
 |----------------|--------|
+| Studio : rôles, portes de qualité, journal | OK |
+| Validation humaine avant publication | OK |
+| Pistes audio FR / ES | OK |
 | Génération script Claude Opus 5.5 | OK |
 | Voix ElevenLabs | OK |
 | Images IA par plan (kie.ai/fal.ai) | OK |
@@ -189,4 +206,5 @@ npm run build                                         # Compilation TypeScript
 
 - [README.md](../README.md) — Guide d'installation et d'utilisation
 - [QUICKSTART.md](QUICKSTART.md) — Démarrage rapide
+- [STUDIO.md](STUDIO.md) — Organisation du studio, portes de qualité, ton rôle de validation
 - [HANDOFF.md](../HANDOFF.md) — Passation de session (historique + prochaines tâches)

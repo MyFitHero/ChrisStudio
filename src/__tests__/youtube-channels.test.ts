@@ -13,16 +13,16 @@ describe('youtube channel mapping', () => {
 
   it('infers the channel from output file names (Windows and POSIX paths)', () => {
     expect(channelKeyFromVideoPath('./output/videos/human-odyssey-1732700000000.mp4')).toBe('human-odyssey');
-    expect(channelKeyFromVideoPath('C:\\out\\classified-files-1.mp4')).toBe('classified-files');
-    expect(channelKeyFromVideoPath('what-if-42.mp4')).toBe('what-if');
+    expect(channelKeyFromVideoPath('C:\\out\\failure-point-1.mp4')).toBe('failure-point');
+    expect(channelKeyFromVideoPath('rise-and-ruin-42.mp4')).toBe('rise-and-ruin');
     expect(channelKeyFromVideoPath('random.mp4')).toBeUndefined();
   });
 });
 
 describe('YouTubeUploader', () => {
   it('stores one login per channel', () => {
-    const u = new YouTubeUploader({ channelKey: 'what-if', expectedChannelId: 'UCx' });
-    expect(u.getTokensPath()).toBe('./secrets/youtube_tokens_what-if.json');
+    const u = new YouTubeUploader({ channelKey: 'rise-and-ruin', expectedChannelId: 'UCx' });
+    expect(u.getTokensPath()).toBe('./secrets/youtube_tokens_rise-and-ruin.json');
   });
 
   it('sends language, embedding, kids and AI disclosure explicitly', () => {

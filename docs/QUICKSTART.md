@@ -44,17 +44,22 @@ KIE_API_KEY=...        # https://kie.ai/api-key  (recommandé, moins cher)
 
 # Pexels — images stock (secours automatique si l'image IA échoue)
 PEXELS_API_KEY=...     # https://www.pexels.com/api/  (gratuit)
+
+# Plafonds du contrôleur de gestion
+MONTHLY_BUDGET_EUR=400
+VIDEO_BUDGET_EUR=15
 ```
 
 ### Coût indicatif par vidéo
 
 | Service | Coût estimé |
 |---------|------------|
-| Anthropic (Claude Opus 5.5) | ~0.10–0.30 EUR |
+| Anthropic (Claude Opus 5.5 : recherche, script, contrôles) | ~1–2 EUR |
 | ElevenLabs | ~0.50–1.50 EUR |
 | kie.ai (~90 images IA) | ~2–3 EUR |
 | Pexels | Gratuit |
-| **Total** | **~3–5 EUR** |
+| Pistes FR / ES | ~1,5–2,5 EUR |
+| **Total** | **~6–8 EUR** |
 
 ---
 
@@ -68,23 +73,26 @@ Ouvre **http://localhost:3000** dans ton navigateur.
 
 ---
 
-## 5. Générer ta première vidéo (interface web)
+## 5. Produire ta première vidéo (interface web)
 
-1. Choisis une chaîne (What If, Human Odyssey, Classified Files)
-2. Entre un sujet, ex : *"Et si l'IA devenait consciente ?"*
-3. Clique **Générer** (ou utilise le bouton IA pour des suggestions automatiques)
-4. Suis la progression en temps réel (~10–15 min)
-5. Vidéo prête dans `output/videos/`
+1. Choisis une chaîne (Rise & Ruin, Failure Point, The Human Odyssey)
+2. Entre un sujet (ex. *How Blockbuster lost to Netflix*) ou laisse vide : le showrunner choisit
+3. Clique **Lancer la production** et suis les étapes en direct (~20–40 min)
+4. Quand le statut passe à **À valider**, clique **Valider**, puis lis le dossier de relecture
+5. **Approuver**, ou **Renvoyer avec ces notes** (toutes les vérifications repassent)
+6. Une fois approuvée, clique **Publier**
+
+Tout le fonctionnement du studio est décrit dans [STUDIO.md](STUDIO.md).
 
 ---
 
 ## 6. Générer en ligne de commande
 
 ```bash
-# Pipeline complet (script + voix + images IA + montage)
-npm run generate:full what-if "Et si l'IA devenait consciente ?"
-npm run generate:full human-odyssey "La chute de Rome"
-npm run generate:full classified-files "Le mystère du triangle des Bermudes"
+# Production complète par le studio (sujet facultatif)
+npm run generate:full rise-and-ruin "How Blockbuster lost to Netflix"
+npm run generate:full failure-point "The Hyatt Regency walkway collapse"
+npm run generate:full human-odyssey
 ```
 
 ---
@@ -93,9 +101,9 @@ npm run generate:full classified-files "Le mystère du triangle des Bermudes"
 
 | ID | Nom | Style | Voice ID ElevenLabs |
 |----|-----|-------|---------------------|
-| `what-if` | What If... | Sci-fi, futuriste | `gnPxliFHTp6OK2tcoA6i` |
-| `human-odyssey` | The Human Odyssey | Historique, documentaire | `QIhD5ivPGEoYZQDocuHI` |
-| `classified-files` | Classified Files | Mystère, noir | `2gPFXx8pN3Avh27Dw5Ma` |
+| `rise-and-ruin` | Rise & Ruin | Ascension et chute d'entreprises | `gnPxliFHTp6OK6tcoA6i` |
+| `failure-point` | Failure Point | Catastrophes industrielles, sobre | `2gPFXx8pN3Avh27Dw5Ma` |
+| `human-odyssey` | The Human Odyssey | Vie quotidienne dans l'histoire | `QIhD5ivPGEoYZQDocuHI` |
 
 ---
 

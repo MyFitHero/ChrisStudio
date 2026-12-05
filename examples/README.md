@@ -4,7 +4,7 @@ Ce dossier contient des exemples de sorties générées par le YouTube Creator S
 
 ## 📄 sample-script.json
 
-Un exemple de script généré par OpenAI GPT-4 pour la chaîne "What If...".
+Un exemple de script généré par OpenAI GPT-4 pour la chaîne "Rise & Ruin".
 
 **Thème:** "What If Humans Could Live Forever?"
 
@@ -27,13 +27,13 @@ Un exemple de script généré par OpenAI GPT-4 pour la chaîne "What If...".
 Pour générer un script similaire:
 
 ```bash
-npm run generate what-if "What if humans could live forever?"
+npm run generate rise-and-ruin "What if humans could live forever?"
 ```
 
 Pour générer la vidéo complète:
 
 ```bash
-npm run generate:full what-if "What if humans could live forever?"
+npm run generate:full rise-and-ruin "What if humans could live forever?"
 ```
 
 ## 📊 Statistiques du Sample

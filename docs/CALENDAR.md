@@ -3,11 +3,11 @@
 ## ✨ Nouvelles Fonctionnalités
 
 ### 1. **Planification Automatique**
-- **3 vidéos par semaine** générées automatiquement pour chaque chaîne
+- **2 vidéos par semaine** par chaîne au lancement (chaque vidéo attend ta validation avant publication)
 - Planning par défaut :
-  - **What If** : Lundi, Mercredi, Vendredi à 10h00
-  - **Human Odyssey** : Mardi, Jeudi, Samedi à 14h00
-  - **Classified Files** : Lundi, Mercredi, Vendredi à 18h00
+  - **Rise & Ruin** : Mardi et Vendredi à 15h00
+  - **Failure Point** : Lundi et Jeudi à 17h00
+  - **The Human Odyssey** : Mercredi et Samedi à 16h00
 
 ### 2. **Interface Calendrier**
 Accédez au calendrier via : http://localhost:3000/calendar.html
@@ -110,7 +110,7 @@ GET /api/schedule?days=30
 # Planifier une nouvelle vidéo
 POST /api/schedule
 Body: {
-  "channelId": "what-if",
+  "channelId": "rise-and-ruin",
   "topic": "What if the Earth stopped spinning?",
   "date": "2026-01-20T10:00:00Z"
 }
@@ -129,7 +129,7 @@ Body: { "status": "ready" }
 # Publier sur YouTube
 POST /api/youtube/upload
 Body: {
-  "videoId": "what-if-1234567890",
+  "videoId": "rise-and-ruin-1234567890",
   "config": {
     "title": "What if...",
     "description": "...",
@@ -196,7 +196,7 @@ GET /api/youtube/auth-url
 ```json
 [
   {
-    "channelId": "what-if",
+    "channelId": "rise-and-ruin",
     "weekday": 1,
     "time": "10:00",
     "enabled": true
@@ -210,7 +210,7 @@ GET /api/youtube/auth-url
 
 ```typescript
 const topics = {
-  'what-if': [
+  'rise-and-ruin': [
     'What if humans could breathe underwater?',
     'What if AI became sentient?',
     // Ajoutez vos sujets...

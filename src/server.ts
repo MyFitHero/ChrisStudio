@@ -5,6 +5,9 @@ import helmet from 'helmet';
 import { Server } from 'socket.io';
 import { createServer } from 'http';
 import { FullVideoPipeline } from './workflows/full-video-pipeline.js';
+import { ProductionDirector } from './studio/production-director.js';
+import { listProductions, ProductionJournal } from './studio/production-journal.js';
+import { costLedger, costSettings } from './studio/cost-ledger.js';
 import { VideoScheduler } from './services/video-scheduler.js';
 import { SchedulerDatabase } from './services/scheduler-db.js';
 import { YouTubeUploader } from './services/youtube-uploader.js';
@@ -32,7 +35,9 @@ import {
   prepublishValidateSchema,
   regenerateAssetsSchema,
   idParamSchema,
-  filenameParamSchema
+  filenameParamSchema,
+  approveProductionSchema,
+  reviseProductionSchema
 } from './schemas/api.js';
 
 const app = express();
@@ -169,6 +174,7 @@ app.get('/api/history', async (_req, res) => {
     const audios = await readdir(audioDir).catch(() => [] as string[]);
 
     const publishJobs = await youtubePublishStore.list().catch(() => [] as YouTubePublishJob[]);
+    const productions = new Map((await listProductions().catch(() => [])).map((p) => [p.projectId, p]));
 
     const history = await Promise.all(
       scripts.filter((f) => f.endsWith('.json')).map(async (filename) => {
@@ -189,6 +195,17 @@ app.get('/api/history', async (_req, res) => {
           videoPath: videos.find((v) => v.includes(timestampStr)) ? `/output/videos/${videos.find((v) => v.includes(timestampStr))}` : null,
           audioPath: audios.find((a) => a.includes(timestampStr)) ? `/output/audio/${audios.find((a) => a.includes(timestampStr))}` : null,
           projectId: filename.replace(/\.json$/, ''),
+          production: (() => {
+            const record = productions.get(filename.replace(/\.json$/, ''));
+            return record
+              ? {
+                  status: record.status,
+                  revisions: record.revisions,
+                  escalation: record.escalation?.reason ?? null,
+                  reviewUrl: `/api/productions/${record.projectId}/review`
+                }
+              : null;
+          })(),
           subtitles: {
             en: videos.includes(`${filename.replace(/\.json$/, '')}.en.srt`) ? `/output/videos/${filename.replace(/\.json$/, '')}.en.srt` : null,
             fr: videos.includes(`${filename.replace(/\.json$/, '')}.fr.srt`) ? `/output/videos/${filename.replace(/\.json$/, '')}.fr.srt` : null
@@ -246,7 +263,7 @@ app.get('/api/videos/:id/metadata', validateParams(idParamSchema), async (req, r
 app.post('/api/generate', authMiddleware, generateRateLimiter, validateBody(generateVideoSchema), async (req: AuthRequest, res) => {
   const { channelId, topic, enableMusic, enableVisualEffects, enableColorGrading } = req.body as {
     channelId: string;
-    topic: string;
+    topic?: string;
     enableMusic?: boolean;
     enableVisualEffects?: boolean;
     enableColorGrading?: boolean;
@@ -261,65 +278,147 @@ app.post('/api/generate', authMiddleware, generateRateLimiter, validateBody(gene
   const jobId = Date.now().toString();
   const projectId = `${channel.id}-${jobId}`;
 
-  logger.info({ jobId, channelId, topic, user: req.user?.username }, 'Starting video generation');
-  res.json({ jobId, status: 'started' });
+  logger.info({ jobId, channelId, topic, user: req.user?.username }, 'Starting studio production');
+  res.json({ jobId, projectId, status: 'started' });
 
   const socketRoom = `job-${jobId}`;
+  io.to(socketRoom).emit('progress', {
+    step: 'started',
+    message: topic ? `Production started: ${topic}` : `Production started: the ${channel.name} showrunner is picking the topic`
+  });
+
+  const originalLog = console.log;
+  console.log = (...args: unknown[]) => {
+    originalLog(...args);
+    io.to(socketRoom).emit('progress', { message: args.map(String).join(' ') });
+  };
 
   try {
-    const pipeline = new FullVideoPipeline();
-
-    const logToSocket = (message: string) => {
-      logger.debug({ jobId, message }, 'Pipeline progress');
-      io.to(socketRoom).emit('progress', { message });
-    };
-
-    io.to(socketRoom).emit('progress', {
-      step: 'started',
-      message: `Starting generation for: ${topic}`
+    const outcome = await new ProductionDirector().produce(channel, {
+      topic,
+      projectId,
+      render: { enableMusic, enableVisualEffects, enableColorGrading }
     });
+    logger.info({ jobId, projectId, status: outcome.status }, 'Studio production finished');
 
-    const originalLog = console.log;
-    console.log = (...args: unknown[]) => {
-      originalLog(...args);
-      logToSocket(args.map(String).join(' '));
-    };
-
-    try {
-      const videoPath = await pipeline.generateVideo(channel, topic, projectId, {
-        enableMusic,
-        enableVisualEffects,
-        enableColorGrading
-      });
-
-      const scriptPath = `./output/scripts/${projectId}.json`;
-      const audioPath = `./output/audio/${projectId}.mp3`;
-
-      logger.info({ jobId, projectId, videoPath }, 'Video generation complete');
-
+    if (outcome.status === 'awaiting_approval' && outcome.videoPath) {
       io.to(socketRoom).emit('complete', {
         jobId,
         projectId,
-        videoPath: videoPath.replace('./output/', '/output/'),
-        scriptPath: scriptPath.replace('./output/', '/output/'),
-        audioPath: audioPath.replace('./output/', '/output/'),
-        message: 'Video generation complete!'
+        status: outcome.status,
+        videoPath: outcome.videoPath.replace('./output/', '/output/'),
+        scriptPath: `/output/scripts/${projectId}.json`,
+        audioPath: `/output/audio/${projectId}.mp3`,
+        reviewUrl: `/api/productions/${projectId}/review`,
+        message: 'Video ready — waiting for your approval.'
       });
-    } catch (error: unknown) {
-      const err = error as Error;
-      logger.error({ jobId, error: err.message }, 'Video generation failed');
+    } else {
       io.to(socketRoom).emit('error', {
         jobId,
-        error: err.message
+        projectId,
+        status: outcome.status,
+        error: `${outcome.status === 'escalated' ? 'Escalated to you' : 'Production failed'}: ${outcome.reason ?? 'see the review packet'}`,
+        reviewUrl: `/api/productions/${projectId}/review`
       });
-    } finally {
-      console.log = originalLog;
     }
   } catch (error: unknown) {
     const err = error as Error;
-    logger.error({ jobId, error: err.message }, 'Video generation setup failed');
+    logger.error({ jobId, error: err.message }, 'Studio production crashed');
     io.to(socketRoom).emit('error', { jobId, error: err.message });
+  } finally {
+    console.log = originalLog;
   }
+});
+
+/** Studio productions: status, journal, review packet, and Christophe's approve / send-back decisions. */
+app.get('/api/productions', async (_req, res) => {
+  try {
+    const records = await listProductions();
+    res.json(
+      records.map((r) => ({
+        projectId: r.projectId,
+        channelId: r.channelId,
+        topic: r.topic,
+        status: r.status,
+        revisions: r.revisions,
+        escalation: r.escalation ?? null,
+        approval: r.approval ?? null,
+        updatedAt: r.updatedAt
+      }))
+    );
+  } catch (error: unknown) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+app.get('/api/productions/budget', async (_req, res) => {
+  try {
+    const settings = costSettings();
+    res.json({
+      monthSpendEur: Number((await costLedger.monthSpendEur()).toFixed(2)),
+      monthlyBudgetEur: settings.monthlyBudgetEur,
+      videoBudgetEur: settings.videoBudgetEur
+    });
+  } catch (error: unknown) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+app.get('/api/productions/:id', validateParams(idParamSchema), async (req, res) => {
+  const projectId = String(req.params.id);
+  if (!ProductionJournal.exists(projectId)) {
+    res.status(404).json({ error: 'Production not found' });
+    return;
+  }
+  const journal = await ProductionJournal.load(projectId);
+  res.json({ ...journal.record, costEur: Number((await costLedger.projectSpendEur(projectId)).toFixed(2)) });
+});
+
+app.get('/api/productions/:id/review', validateParams(idParamSchema), async (req, res) => {
+  const projectId = String(req.params.id);
+  if (!ProductionJournal.exists(projectId)) {
+    res.status(404).json({ error: 'Production not found' });
+    return;
+  }
+  const review = await (await ProductionJournal.load(projectId)).readReview();
+  if (!review) {
+    res.status(404).json({ error: 'Review packet not written yet' });
+    return;
+  }
+  res.type('text/markdown; charset=utf-8').send(review);
+});
+
+app.post('/api/productions/:id/approve', authMiddleware, validateParams(idParamSchema), validateBody(approveProductionSchema), async (req: AuthRequest, res) => {
+  const projectId = String(req.params.id);
+  if (!ProductionJournal.exists(projectId)) {
+    res.status(404).json({ error: 'Production not found' });
+    return;
+  }
+  try {
+    const { notes } = req.body as { notes?: string };
+    await new ProductionDirector().approve(projectId, req.user?.username || 'Christophe', notes || '');
+    res.json({ success: true, status: 'approved' });
+  } catch (error: unknown) {
+    res.status(409).json({ error: (error as Error).message });
+  }
+});
+
+app.post('/api/productions/:id/revise', authMiddleware, generateRateLimiter, validateParams(idParamSchema), validateBody(reviseProductionSchema), async (req: AuthRequest, res) => {
+  const projectId = String(req.params.id);
+  if (!ProductionJournal.exists(projectId)) {
+    res.status(404).json({ error: 'Production not found' });
+    return;
+  }
+  const { notes } = req.body as { notes: string };
+  const by = req.user?.username || 'Christophe';
+  const director = new ProductionDirector();
+  await director.requestChanges(projectId, by, notes);
+  res.json({ success: true, status: 'changes_requested' });
+
+  director
+    .revise(projectId, notes, by)
+    .then((outcome) => logger.info({ projectId, status: outcome.status }, 'Revision finished'))
+    .catch((error: Error) => logger.error({ projectId, error: error.message }, 'Revision crashed'));
 });
 
 app.get('/api/schedule', async (req, res) => {
@@ -417,6 +516,16 @@ app.get('/api/schedule/:id/metadata', validateParams(idParamSchema), async (req,
   }
 });
 
+/** Nothing reaches YouTube without the executive producer's recorded approval. */
+async function assertApproved(localVideoPath: string): Promise<string | null> {
+  const projectId = path.basename(localVideoPath).replace(/\.mp4$/i, '');
+  if (!ProductionJournal.exists(projectId)) {
+    return 'This video was not produced by the studio (no production journal), so it cannot be published.';
+  }
+  const { status } = (await ProductionJournal.load(projectId)).record;
+  return status === 'approved' ? null : `This video is "${status}": approve it in the dashboard before publishing.`;
+}
+
 app.post('/api/youtube/upload', authMiddleware, uploadRateLimiter, validateBody(youtubeUploadSchema), async (req: AuthRequest, res) => {
   try {
     const { videoId, config } = req.body as { videoId: string; config?: { title?: string; description?: string; tags?: string[]; category?: string; privacy?: string } };
@@ -431,6 +540,12 @@ app.post('/api/youtube/upload', authMiddleware, uploadRateLimiter, validateBody(
     const localVideoPath = resolveOutputVideoPath(video.videoPath);
     if (!existsSync(localVideoPath)) {
       res.status(404).json({ error: 'Video file not found' });
+      return;
+    }
+
+    const notApproved = await assertApproved(localVideoPath);
+    if (notApproved) {
+      res.status(412).json({ error: 'NOT_APPROVED', message: notApproved });
       return;
     }
 
@@ -620,6 +735,16 @@ app.post('/api/prepublish/regenerate-assets', authMiddleware, generateRateLimite
 
         logger.info({ jobId, projectId, newVideoPath }, 'Asset regeneration complete');
 
+        // The video changed after review: it needs a fresh approval.
+        if (ProductionJournal.exists(projectId)) {
+          void ProductionJournal.load(projectId).then(async (journal) => {
+            if (journal.record.status === 'approved') {
+              await journal.update({ status: 'awaiting_approval', approval: undefined });
+              await journal.log('post-production', 'warning', 'Visuels regénérés après approbation : nouvelle validation requise');
+            }
+          });
+        }
+
         io.to(socketRoom).emit('complete', {
           jobId,
           projectId,
@@ -660,6 +785,12 @@ app.post('/api/youtube/publish', authMiddleware, uploadRateLimiter, validateBody
     const localVideoPath = resolveOutputVideoPath(videoPath);
     if (!existsSync(localVideoPath)) {
       res.status(404).json({ error: 'Video file not found' });
+      return;
+    }
+
+    const notApproved = await assertApproved(localVideoPath);
+    if (notApproved) {
+      res.status(412).json({ error: 'NOT_APPROVED', message: notApproved });
       return;
     }
 

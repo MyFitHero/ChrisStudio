@@ -7,19 +7,23 @@
 
 ## C'est quoi ce projet
 
-Pipeline complet Node.js/TypeScript qui génère des vidéos YouTube de A à Z :
-1. Génère un script (Claude Opus 5.5, structure 3 actes)
-2. Synthèse vocale (ElevenLabs)
-3. Génère une image IA par plan (kie.ai ou fal.ai), Pexels en secours
-4. Montage vidéo FFmpeg 1080p avec effets visuels
-5. Upload YouTube automatisé
+Une **société de production virtuelle** en Node.js/TypeScript : chaque vidéo passe par des rôles d'agents Claude hiérarchisés, avec des chartes écrites et des portes de qualité, puis par la validation humaine de Christophe avant toute publication. Voir `docs/STUDIO.md`.
 
-**3 chaînes cibles :**
-- `what-if` — Scénarios hypothétiques ("Et si...")
-- `human-odyssey` — Histoire et civilisations
-- `classified-files` — Mystères et affaires non résolues
+1. Showrunner : sujet et angle (bible de la chaîne)
+2. Conformité : contrôle du sujet
+3. Documentaliste : recherche web sourcée
+4. Scénariste, puis vérificateur des faits, puis rédacteur en chef (2 renvois au maximum, ensuite escalade)
+5. Directeur artistique, puis post-production : voix ElevenLabs, images IA kie.ai/fal.ai, montage FFmpeg 1080p, sous-titres
+6. Localisation : pistes audio FR/ES pour l'audio multilingue de YouTube
+7. Packaging : titre, description sourcée, chapitres
+8. Conformité finale (veto), dossier de relecture, **approbation de Christophe**, publication
 
-**Coût estimé par vidéo :** ~3–5 EUR (ElevenLabs + Claude + ~90 images fal.ai)
+**3 chaînes (en anglais, choisies après l'audit de décembre 2026) :**
+- `rise-and-ruin` — Ascension et chute d'entreprises
+- `failure-point` — Catastrophes industrielles et techniques, ton sobre
+- `human-odyssey` — La vie quotidienne à travers l'histoire
+
+**Coût estimé par vidéo :** ~6–8 EUR avec les pistes FR/ES (plafonds `MONTHLY_BUDGET_EUR` et `VIDEO_BUDGET_EUR`)
 
 ---
 
@@ -55,7 +59,7 @@ Voir `.env.example` pour la liste complète.
 ```bash
 npm install
 npm run server:dev     # Serveur Express + interface web http://localhost:3000
-npm run generate:full what-if "Et si l'IA devenait consciente?"  # Pipeline CLI complet
+npm run generate:full rise-and-ruin "How Blockbuster lost to Netflix"  # Production complète (sujet facultatif)
 npm test               # Vitest
 ```
 
@@ -65,7 +69,15 @@ npm test               # Vitest
 
 ```
 src/
-├── config/channels.ts              # Config des 3 chaînes (voix, style, prompts)
+├── studio/                         # La société de production
+│   ├── charters/*.md               # Chartes de mission (une par rôle) — éditables
+│   ├── bibles/*.md                 # Bibles des chaînes (promesse, structure, interdits)
+│   ├── roles/*.ts                  # Un module par rôle (livrable validé par zod)
+│   ├── production-director.ts      # Portes de qualité, renvois, escalades
+│   ├── production-journal.ts       # output/productions/<id>/journal.json + review.md
+│   ├── cost-ledger.ts              # Contrôleur de gestion (coûts réels, plafonds)
+│   └── role-runner.ts              # Charte + bible + tâche -> livrable JSON validé
+├── config/channels.ts              # Config des 3 chaînes (voix, style visuel, rythme)
 ├── config/youtube-channels.ts      # Chaîne ChrisStudio -> ID YouTube (UC...), handle, catégorie
 ├── services/
 │   ├── claude-client.ts            # Client Claude partagé
@@ -82,33 +94,36 @@ src/
 │   ├── youtube-uploader.ts         # YouTube Data API (1 login par chaîne, stats)
 │   ├── video-scheduler.ts          # Planification des uploads
 │   └── ...
-├── workflows/full-video-pipeline.ts  # Pipeline complet
+├── workflows/full-video-pipeline.ts  # Post-production (renderEpisode) d'un script validé
 ├── server.ts                         # Express + Socket.io
 └── cli.ts                            # Entrée CLI
 ```
 
 ---
 
-## État du projet (2026-04-24)
+## État du projet (2026-12-05)
 
 | Fonctionnalité | Statut |
 |---|---|
-| Génération script Claude | OK |
-| Images IA par plan (fal.ai) | OK |
-| Voix ElevenLabs | OK |
-| B-roll Pexels | OK |
-| Montage FFmpeg | OK |
-| Upload YouTube | OK |
-| Interface web | OK |
-| Scheduler | OK |
-| Musique de fond | En attente d'assets |
-| SFX | En attente d'assets |
+| Studio (rôles, chartes, portes de qualité, journal) | OK |
+| Recherche web sourcée + vérification des faits | OK |
+| Validation humaine obligatoire avant publication | OK |
+| Contrôleur de gestion (budget mensuel et par vidéo) | OK |
+| Images IA par plan (kie.ai / fal.ai) | OK |
+| Voix ElevenLabs + pistes doublées FR/ES | OK (pistes à importer dans YouTube Studio) |
+| Montage FFmpeg, sous-titres EN/FR | OK |
+| Upload YouTube (1 login par chaîne) | OK |
+| Musique de fond / SFX | En attente d'assets |
+| Analyste (statistiques hebdo pour les showrunners) | Phase 2 |
+| Shorts, compilations « pour s'endormir » | Phase 2 |
 
 ---
 
 ## Règles pour ce projet
 
 - Ne jamais committer les clés API (`.env` est dans `.gitignore`)
-- Valider avec Christophe avant tout changement dans `src/config/channels.ts` (config des chaînes = cœur du projet)
+- Valider avec Christophe avant tout changement dans `src/config/channels.ts`, `src/studio/bibles/` ou `src/studio/charters/` (ligne éditoriale et organisation = cœur du projet)
+- Aucune vidéo ne se publie sans approbation enregistrée dans son journal de production : ne jamais contourner cette porte
+- Chaque rôle reste dans sa charte : un rôle qui écrit ne valide jamais son propre travail
 - FFmpeg doit être installé et dans le PATH pour que les tests vidéo fonctionnent
 - Les outputs (`output/`, `data/`) ne sont pas versionnés

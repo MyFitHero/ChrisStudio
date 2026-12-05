@@ -349,7 +349,7 @@ export class VideoComposer {
     if (options.enableMusic) {
       let musicPath = options.musicPath;
       if (!musicPath) {
-        const theme = options.channel?.style?.theme || 'sci-fi';
+        const theme = options.channel?.style?.theme || 'corporate';
         const track = await this.musicManager.selectTrack(theme, audioDuration);
         musicPath = track?.path;
       }

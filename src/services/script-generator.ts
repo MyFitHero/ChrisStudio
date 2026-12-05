@@ -1,4 +1,5 @@
 import { CLAUDE_MODEL, generateText } from './claude-client.js';
+import { loadBible, loadCharter } from '../studio/documents.js';
 import { Channel, VideoScript, ScriptSection } from '../types/index.js';
 import logger from '../utils/logger.js';
 
@@ -74,30 +75,25 @@ const MICRO_HOOK_PATTERNS = {
   ]
 };
 
-// 3-Act structure guidance per channel
-const THREE_ACT_GUIDANCE = {
-  'what-if': {
-    act1: 'SETUP (25%): Establish the scenario, introduce the "what if" premise, hook with an impossible question. Build the world rules.',
-    act2: 'CONFRONTATION (50%): Explore consequences, escalate the scenario, introduce complications and paradoxes. This is where the "what if" gets wild.',
-    act3: 'RESOLUTION (25%): Reveal the ultimate consequences, connect to reality, deliver the mind-blowing conclusion and implications for our world.'
-  },
-  'human-odyssey': {
-    act1: 'SETUP (25%): Set the historical stage, introduce key figures, establish the time period and stakes. Make history feel alive.',
-    act2: 'CONFRONTATION (50%): The main historical journey, conflicts, discoveries, struggles. Build emotional connection to the past.',
-    act3: 'RESOLUTION (25%): The legacy, what we learned, how it changed history. Connect past to present.'
-  },
-  'classified-files': {
-    act1: 'SETUP (25%): Present the mystery, introduce the case, establish what we know vs what\'s hidden. Create suspense.',
-    act2: 'INVESTIGATION (50%): Dig into evidence, reveal contradictions, explore theories. Build tension with each revelation.',
-    act3: 'RESOLUTION (25%): Present conclusions, acknowledge mysteries that remain, leave viewers thinking. Never fully close the case.'
-  }
-};
+export interface ScriptStudioContext {
+  /** Showrunner's episode brief (angle, thesis). */
+  brief?: unknown;
+  /** Researcher's dossier: the only allowed source of facts. */
+  dossier?: unknown;
+  /** Previous draft and the corrections the reviewers (or Christophe) require. */
+  revision?: { previousScript: VideoScript; requiredChanges: string[] };
+}
 
 export class ScriptGenerator {
-  async generateScript(channel: Channel, topic: string, options: ScriptGenerationOptions = {}): Promise<EnhancedVideoScript> {
-    const prompt = this.buildEnhancedPrompt(channel, topic, options);
+  async generateScript(
+    channel: Channel,
+    topic: string,
+    options: ScriptGenerationOptions = {},
+    studio: ScriptStudioContext = {}
+  ): Promise<EnhancedVideoScript> {
+    const prompt = this.buildEnhancedPrompt(channel, topic, options, studio);
 
-    logger.info({ model: CLAUDE_MODEL, topic, mode: options.mode || 'normal' }, 'Generating enhanced script');
+    logger.info({ model: CLAUDE_MODEL, topic, mode: options.mode || 'normal', revision: !!studio.revision }, 'Generating enhanced script');
 
     const content = await generateText({
       maxTokens: 32000,
@@ -105,10 +101,15 @@ export class ScriptGenerator {
       system: [
         {
           type: 'text',
-          text: `You are an expert YouTube scriptwriter specializing in engaging documentary content.
-You understand retention psychology, storytelling structure, and how to keep viewers watching.
-You write scripts that feel like Netflix documentaries - compelling, well-paced, and emotionally resonant.
-Always respond with valid JSON only, no markdown formatting.`,
+          text: `${loadCharter('scriptwriter')}
+
+---
+
+${loadBible(channel.id)}
+
+---
+
+You write the narration in English. Always respond with valid JSON only, no markdown formatting.`,
           cache_control: { type: 'ephemeral' }
         }
       ],
@@ -119,63 +120,47 @@ Always respond with valid JSON only, no markdown formatting.`,
     return this.parseEnhancedScript(content);
   }
 
-  private buildEnhancedPrompt(channel: Channel, topic: string, options: ScriptGenerationOptions): string {
+  private buildEnhancedPrompt(
+    channel: Channel,
+    topic: string,
+    options: ScriptGenerationOptions,
+    studio: ScriptStudioContext
+  ): string {
     const mode = options.mode || 'normal';
     const targetMinutes = options.targetDurationMinutes || 11;
-    const targetWords = options.targetWordCount || {
-      min: Math.round(targetMinutes * 140), // ~140 words per minute
-      max: Math.round(targetMinutes * 160)
-    };
+    const targetWords = options.targetWordCount || { min: 1450, max: 1750 };
 
     const durationGuidance =
       mode === 'expand'
-        ? `The previous version was too short. EXPAND with richer detail, more examples, deeper exploration while maintaining engagement.`
+        ? `The previous version was too short. EXPAND with richer detail from the research dossier while maintaining engagement.`
         : mode === 'compress'
-          ? `The previous version was too long. COMPRESS by removing redundancy while keeping the strongest emotional beats.`
-          : `Keep the script naturally paced with dynamic energy.`;
+          ? `The previous version was too long. COMPRESS by removing redundancy while keeping the strongest beats.`
+          : `Keep the script naturally paced.`;
 
-    const actGuidance = THREE_ACT_GUIDANCE[channel.id as keyof typeof THREE_ACT_GUIDANCE] || THREE_ACT_GUIDANCE['what-if'];
+    const studioBlock = [
+      studio.brief ? `=== EPISODE BRIEF (from the showrunner) ===\n${JSON.stringify(studio.brief, null, 2)}` : '',
+      studio.dossier
+        ? `=== RESEARCH DOSSIER (the ONLY allowed source of facts) ===\n${JSON.stringify(studio.dossier, null, 2)}`
+        : '',
+      studio.revision
+        ? `=== REVISION REQUIRED ===\nApply EVERY required change below, then return the full revised script.\n${studio.revision.requiredChanges
+            .map((c, i) => `${i + 1}. ${c}`)
+            .join('\n')}\n\nPrevious draft:\n${JSON.stringify(studio.revision.previousScript)}`
+        : ''
+    ]
+      .filter(Boolean)
+      .join('\n\n');
 
-    const promptBase = {
-      'what-if': `You are creating a script for "What If Science" - a speculative science channel.
+    return `You are writing an episode of "${channel.name}" (${channel.description}).
 Topic: "${topic}"
-Tone: High-energy speculative science, like a Netflix documentary meets curiosity-driven exploration.
-Visual Style: Futuristic concepts, simulations, scientific visualizations, space, technology.`,
+Follow the structure imposed by the channel bible, section by section.
 
-      'human-odyssey': `You are creating a script for "The Human Odyssey" - a cinematic history channel.
-Topic: "${topic}"
-Tone: Cinematic documentary narration, emotionally resonant, like National Geographic meets Ken Burns.
-Visual Style: Historical artifacts, ancient sites, maps, archaeological discoveries, period imagery.`,
+${studioBlock}
 
-      'classified-files': `You are creating a script for "Classified Files" - an investigative mystery channel.
-Topic: "${topic}"
-Tone: Investigative thriller, building tension, revelatory, like true crime meets X-Files.
-Visual Style: Declassified documents, surveillance footage, evidence photos, mysterious locations.`
-    };
-
-    return `${promptBase[channel.id as keyof typeof promptBase] || promptBase['what-if']}
-
-=== 3-ACT STRUCTURE (CRITICAL) ===
-${actGuidance.act1}
-${actGuidance.act2}
-${actGuidance.act3}
-
-=== RETENTION PSYCHOLOGY ===
-1. MICRO-HOOKS: Add a retention hook every 2-3 minutes (timestamps in script). These are brief sentences that:
-   - Ask an intriguing question
-   - Tease upcoming content
-   - Raise the stakes
-   - Create a callback to earlier content
-
-2. EMOTIONAL ARC: The script should have emotional peaks and valleys:
-   - Start strong (8/10 intensity)
-   - Build through Act 1 (6-7/10)
-   - Major peak at Act 2 climax (9-10/10)
-   - Brief valley for reflection (5/10)
-   - Build to final peak (9/10)
-   - Satisfying resolution (7/10)
-
-3. CLIFFHANGERS: End some sections with mini-cliffhangers that make viewers want to keep watching.
+=== RETENTION ===
+1. Re-engage the viewer every 2-3 minutes with a hook specific to this story (a question, a stake, a callback). Never reuse stock phrases.
+2. The script has peaks and valleys: strong opening, build-up, a clear turning point, a moment of reflection, a satisfying ending.
+3. Some sections end on an honest open question that the next section answers.
 
 === CONSTRAINTS ===
 - Total length: ${targetWords.min}-${targetWords.max} words (target: ${targetMinutes} minutes narration)

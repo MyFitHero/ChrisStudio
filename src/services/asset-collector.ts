@@ -276,9 +276,9 @@ export class AssetCollector {
     if (words.length > 1) fallbacks.push(words[0]);
 
     const generics: Record<string, string[]> = {
-      'what-if': ['futuristic technology', 'space science', 'digital abstract'],
-      'human-odyssey': ['ancient civilization ruins', 'historical monument', 'archaeology'],
-      'classified-files': ['mystery investigation', 'night surveillance', 'crime evidence']
+      'rise-and-ruin': ['corporate headquarters', 'business meeting', 'stock market'],
+      'failure-point': ['industrial plant', 'engineering construction', 'bridge structure'],
+      'human-odyssey': ['historic village', 'old market street', 'museum artifacts']
     };
 
     const channelGenerics = channelId && generics[channelId] ? generics[channelId] : ['documentary landscape', 'cinematic aerial', 'nature'];

@@ -26,25 +26,25 @@
                         <div class="segmented" id="channelPicker"></div>
                     </div>
                     <div class="field">
-                        <label class="label" for="topic">Sujet</label>
+                        <label class="label" for="topic">Sujet (facultatif)</label>
                         <div class="row">
-                            <input id="topic" type="text" placeholder="Ex. The fall of Constantinople in 1453" autocomplete="off">
+                            <input id="topic" type="text" placeholder="Laisser vide : le showrunner choisit le sujet" autocomplete="off">
                             <button class="btn" id="suggestBtn" type="button">Suggérer</button>
                         </div>
                         <ul class="suggestions" id="suggestions" hidden></ul>
                     </div>
                     <div class="row end">
                         <span class="hint" id="produceHint"></span>
-                        <button class="btn primary" id="generateBtn" type="button">Générer la vidéo</button>
+                        <button class="btn primary" id="generateBtn" type="button">Lancer la production</button>
                     </div>
 
                     <div class="progress" id="progress" hidden>
                         <ol class="steps" id="steps">
-                            <li data-step="script">Script et voix</li>
-                            <li data-step="images">Images</li>
-                            <li data-step="download">Téléchargement</li>
-                            <li data-step="edit">Montage</li>
-                            <li data-step="subtitles">Sous-titres</li>
+                            <li data-step="brief">Commande</li>
+                            <li data-step="research">Recherche</li>
+                            <li data-step="script">Script et contrôles</li>
+                            <li data-step="render">Post-production</li>
+                            <li data-step="final">Doublage, packaging, conformité</li>
                         </ol>
                         <p class="progress-status" id="progressStatus"></p>
                         <details>
@@ -57,6 +57,7 @@
                 <section class="panel">
                     <div class="panel-head">
                         <h2>Vidéos</h2>
+                        <span class="hint" id="budget"></span>
                         <button class="btn ghost" id="refreshVideos" type="button">Actualiser</button>
                     </div>
                     <div class="table-wrap">
@@ -94,6 +95,24 @@
             <p class="muted small">Consultation seule : vidéos générées (contour) et vidéos présentes sur YouTube (plein).</p>
         </section>
     </main>
+
+    <dialog id="reviewDialog">
+        <form method="dialog" class="dialog">
+            <div class="panel-head">
+                <h2>Validation du producteur exécutif</h2>
+                <button class="btn ghost" value="cancel" type="submit" aria-label="Fermer">×</button>
+            </div>
+            <p class="muted" id="reviewTitle"></p>
+            <p><a id="reviewLink" href="#" target="_blank" rel="noopener">Ouvrir le dossier de relecture</a> (sources, vérification des faits, conformité, coûts)</p>
+            <label class="label" for="reviewNotes">Tes notes (obligatoires pour renvoyer)</label>
+            <textarea id="reviewNotes" rows="5" placeholder="Ex. L'accroche est trop lente ; ajoute le chiffre de 1996 dès l'intro."></textarea>
+            <p class="notice" id="reviewNotice"></p>
+            <div class="row end">
+                <button class="btn" id="reviseBtn" type="button">Renvoyer avec ces notes</button>
+                <button class="btn primary" id="approveBtn" type="button">Approuver</button>
+            </div>
+        </form>
+    </dialog>
 
     <dialog id="publishDialog">
         <form method="dialog" class="dialog">

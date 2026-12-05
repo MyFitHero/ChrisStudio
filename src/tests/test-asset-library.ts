@@ -23,8 +23,8 @@ Ajouter des règles anti-répétition différentes :
 Lors de la sélection locale, appliquer ce ratio par défaut (par chaîne) :
 
 - human-odyssey: 70% evergreen / 30% episode_specific
-- classified-files: 80% evergreen / 20% episode_specific
-- what-if: 60% evergreen / 40% episode_specific
+- failure-point: 70% evergreen / 30% episode_specific
+- rise-and-ruin: 60% evergreen / 40% episode_specific
 
 Si la bibliothèque n’a pas assez d’assets dans une catégorie, compléter via Pexels.
 
@@ -98,7 +98,7 @@ async function main() {
     url: 'https://example.com/b.jpg',
     localPath: imgB,
     source: 'pexels',
-    channelId: 'what-if',
+    channelId: 'rise-and-ruin',
     searchQuery: 'futuristic interface hologram technology',
     tags: ['futuristic', 'interface', 'hologram', 'technology']
   };

@@ -1,5 +1,5 @@
 import '../load-env.js';
-import { ScriptGenerator, EnhancedVideoScript } from '../services/script-generator.js';
+import { EnhancedVideoScript } from '../services/script-generator.js';
 import { VoiceGeneratorFactory } from '../services/voice-generator-factory.js';
 import { AssetCollector } from '../services/asset-collector.js';
 import { AiVisualCollector, resolveVisualSource } from '../services/ai-visual-collector.js';
@@ -15,8 +15,22 @@ import logger from '../utils/logger.js';
 
 const execAsync = promisify(exec);
 
+export interface RenderOptions extends Pick<ComposeOptions, 'enableMusic' | 'enableVisualEffects' | 'enableColorGrading'> {
+  /** Art director's brief for this episode, passed to the image prompt writer. */
+  artDirection?: string;
+}
+
+export interface RenderResult {
+  videoPath: string;
+  scriptPath: string;
+  audioPath: string;
+  audioDuration: number;
+  narrationText: string;
+  subtitles: SubtitleResult | null;
+  aiImages: number;
+}
+
 export class FullVideoPipeline {
-  private scriptGenerator: ScriptGenerator;
   private voiceGeneratorFactory: VoiceGeneratorFactory;
   private assetCollector: AssetCollector;
   private aiVisualCollector: AiVisualCollector;
@@ -24,7 +38,6 @@ export class FullVideoPipeline {
   private videoComposer: VideoComposer;
 
   constructor() {
-    this.scriptGenerator = new ScriptGenerator();
     this.voiceGeneratorFactory = new VoiceGeneratorFactory();
     this.assetCollector = new AssetCollector();
     this.aiVisualCollector = new AiVisualCollector(undefined, undefined, this.assetCollector);
@@ -32,165 +45,111 @@ export class FullVideoPipeline {
     this.videoComposer = new VideoComposer();
   }
 
-  async generateVideo(
+  /**
+   * Post-production for a script the studio has already approved: voice, visuals, edit, subtitles.
+   * Script writing and every editorial check happen upstream in the ProductionDirector.
+   */
+  async renderEpisode(
     channel: Channel,
     topic: string,
-    projectId?: string,
-    options: Pick<ComposeOptions, 'enableMusic' | 'enableVisualEffects' | 'enableColorGrading'> = {}
-  ): Promise<string> {
-    console.log('\n🎬 Full Video Pipeline Started');
-    console.log('='.repeat(60));
-    console.log(`📺 Channel: ${channel.name}`);
-    console.log(`📝 Topic: ${topic}`);
-    console.log('='.repeat(60) + '\n');
-
-    const resolvedProjectId = projectId || `${channel.id}-${Date.now()}`;
-
+    projectId: string,
+    script: VideoScript,
+    options: RenderOptions = {}
+  ): Promise<RenderResult> {
     const metaDir = './output/meta';
-    const metaPath = `${metaDir}/${resolvedProjectId}.json`;
+    const metaPath = `${metaDir}/${projectId}.json`;
 
-    try {
-      // Step 1: Generate Script + Audio with strict duration contract
-      console.log('📝 STEP 1/5: Generating script (9–12 min contract) + audio...\n');
+    const scriptPath = `./output/scripts/${projectId}.json`;
+    await mkdir('./output/scripts', { recursive: true });
+    await writeFile(scriptPath, JSON.stringify(script, null, 2));
 
-      const { script, audioPath, audioDuration, narrationText } = await this.generateScriptAndAudioWithContract(channel, topic, resolvedProjectId);
-      
-      console.log(`✅ Script generated: "${script.title}"`);
-      console.log(`   Script target duration: ${Math.floor(script.duration / 60)}:${String(script.duration % 60).padStart(2, '0')}`);
-      console.log(`   Sections: ${script.sections.length}`);
-      console.log(`   Audio (ffprobe): ${Math.floor(audioDuration / 60)}:${String(Math.round(audioDuration % 60)).padStart(2, '0')}`);
-      
-      // Save script
-      const scriptPath = `./output/scripts/${resolvedProjectId}.json`;
-      await mkdir('./output/scripts', { recursive: true });
-      await writeFile(scriptPath, JSON.stringify(script, null, 2));
-      console.log(`   Saved: ${scriptPath}\n`);
+    console.log('🎙️  Voice: recording narration...');
+    const narrationText = this.buildNarrationWithBranding(channel, script);
+    const audioPath = await this.voiceGeneratorFactory.generateAudio(narrationText, channel.voice, `${projectId}.mp3`);
+    const audioDuration = await this.probeDurationSeconds(audioPath);
+    script.duration = Math.round(audioDuration);
+    await writeFile(scriptPath, JSON.stringify(script, null, 2));
+    console.log(`   Audio: ${Math.floor(audioDuration / 60)}:${String(Math.round(audioDuration % 60)).padStart(2, '0')}`);
 
-      // Save manifest (used for pre-publish checks)
-      await mkdir(metaDir, { recursive: true });
-      await writeFile(
-        metaPath,
-        JSON.stringify(
-          {
-            projectId: resolvedProjectId,
-            channelId: channel.id,
-            topic,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            scriptPath,
-            audioPath,
-            videoPath: null,
-            audioDurationSeconds: audioDuration,
-            narrationText,
-            beatsPlanned: null,
-            forceImagesOnly: false,
-            minClipsRequested: null,
-            requests: [],
-            collectedAssets: [],
-            downloadedAssets: []
-          },
-          null,
-          2
-        )
-      );
+    // AI images never include stock clips: record it so the pre-publish clip-ratio check does not fail.
+    const visualSource = resolveVisualSource();
+    await mkdir(metaDir, { recursive: true });
+    await this.updateProjectManifest(metaPath, (curr) => ({
+      ...curr,
+      projectId,
+      channelId: channel.id,
+      topic,
+      createdAt: curr.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      scriptPath,
+      audioPath,
+      videoPath: null,
+      audioDurationSeconds: audioDuration,
+      narrationText,
+      forceImagesOnly: visualSource === 'ai',
+      minClipsRequested: null
+    }));
 
-      // Step 3: Collect Assets
-      const visualSource = resolveVisualSource();
-      console.log(`🎨 STEP 3/5: Collecting visual assets (${visualSource === 'ai' ? 'AI images' : 'Pexels'})...\n`);
-      const requests = this.buildVisualTimelineRequests(channel, topic, script, audioDuration, {
-        forceImagesOnly: visualSource === 'ai'
-      });
-      const avgBeat = requests.length > 0 ? (audioDuration / requests.length) : 0;
-      console.log(`   🎞️ Beats: ${requests.length} (avg ${(avgBeat || 0).toFixed(2)}s/shot)`);
-      const assets = await this.collectVisuals(channel, topic, requests);
-      console.log(`   Images: ${assets.filter(a => a.type === 'image').length}`);
-      console.log(`   Videos: ${assets.filter(a => a.type === 'video').length}\n`);
-      const fromLibrary = assets.filter(a => a.source === 'library' && a.localPath).length;
-      const fromPexels = assets.filter(a => a.source === 'pexels').length;
-      const fromAi = assets.filter(a => a.source === 'ai').length;
-      if (fromAi > 0) {
-        console.log(`   🤖 AI images: ${fromAi}`);
-      }
-      if (fromLibrary > 0) {
-        console.log(`   ♻️  Assets from library: ${fromLibrary}`);
-      }
-      console.log(`   🌐 Assets from Pexels: ${fromPexels}\n`);
+    console.log(`🎨 Visuals: ${visualSource === 'ai' ? 'AI images' : 'Pexels'}...`);
+    const requests = this.buildVisualTimelineRequests(channel, topic, script, audioDuration, {
+      forceImagesOnly: visualSource === 'ai'
+    });
+    const assets = await this.collectVisuals(channel, topic, requests, options.artDirection);
+    await this.updateProjectManifest(metaPath, (curr) => ({
+      ...curr,
+      updatedAt: new Date().toISOString(),
+      beatsPlanned: requests.length,
+      requests,
+      collectedAssets: assets
+    }));
 
-      // Update manifest with timeline + collected assets (before downloads)
-      await this.updateProjectManifest(metaPath, (curr) => ({
-        ...curr,
-        updatedAt: new Date().toISOString(),
-        beatsPlanned: requests.length,
-        requests,
-        collectedAssets: assets
-      }));
+    console.log('📥 Downloading assets...');
+    const downloadedAssets = await this.assetDownloader.downloadAssets(assets);
+    await this.updateProjectManifest(metaPath, (curr) => ({
+      ...curr,
+      updatedAt: new Date().toISOString(),
+      downloadedAssets
+    }));
 
-      // Step 4: Download Assets
-      console.log('📥 STEP 4/5: Downloading assets...\n');
-      const downloadedAssets = await this.assetDownloader.downloadAssets(assets);
-      const successfulDownloads = downloadedAssets.filter(a => a.localPath).length;
-      console.log(`   Downloaded: ${successfulDownloads}/${assets.length}\n`);
+    console.log('🎬 Editing: composing the final video with FFmpeg...');
+    const composeOptions: ComposeOptions = {
+      channel,
+      shortVideoStrategy: 'loop',
+      enableMusic: options.enableMusic ?? true,
+      enableSFX: false,
+      enableVisualEffects: options.enableVisualEffects ?? true,
+      enableColorGrading: options.enableColorGrading ?? true,
+      musicVolume: 0.15,
+      enhancedScript: script as EnhancedVideoScript
+    };
+    const videoPath = await this.videoComposer.composeVideo(
+      script,
+      audioPath,
+      downloadedAssets.filter(a => a.localPath),
+      `${projectId}.mp4`,
+      composeOptions
+    );
+    await this.updateProjectManifest(metaPath, (curr) => ({
+      ...curr,
+      updatedAt: new Date().toISOString(),
+      videoPath
+    }));
 
-      await this.updateProjectManifest(metaPath, (curr) => ({
-        ...curr,
-        updatedAt: new Date().toISOString(),
-        downloadedAssets
-      }));
+    // Subtitles never block a finished video.
+    const subtitles = await this.writeSubtitles(channel, topic, videoPath, audioPath, narrationText, audioDuration, true).catch(error => {
+      console.warn(`⚠️  Subtitles skipped: ${(error as Error).message}`);
+      return null;
+    });
 
-      // Step 5: Compose Video with enhanced effects
-      console.log('🎬 STEP 5/5: Composing final video with FFmpeg (enhanced)...\n');
-      const composeOptions: ComposeOptions = {
-        channel,
-        shortVideoStrategy: 'loop',
-        enableMusic: options.enableMusic ?? true,
-        enableSFX: false,
-        enableVisualEffects: options.enableVisualEffects ?? true,
-        enableColorGrading: options.enableColorGrading ?? true,
-        musicVolume: 0.15,
-        enhancedScript: script as EnhancedVideoScript
-      };
-
-      const videoPath = await this.videoComposer.composeVideo(
-        script,
-        audioPath,
-        downloadedAssets.filter(a => a.localPath),
-        `${resolvedProjectId}.mp4`,
-        composeOptions
-      );
-
-      await this.updateProjectManifest(metaPath, (curr) => ({
-        ...curr,
-        updatedAt: new Date().toISOString(),
-        videoPath
-      }));
-
-      // Subtitles never block a finished video.
-      const subtitles = await this.writeSubtitles(channel, topic, videoPath, audioPath, narrationText, audioDuration).catch(error => {
-        console.warn(`⚠️  Subtitles skipped: ${(error as Error).message}`);
-        return null;
-      });
-
-      console.log('\n' + '='.repeat(60));
-      console.log('🎉 VIDEO GENERATION COMPLETE!');
-      console.log('='.repeat(60));
-      console.log(`\n📄 Script:  ${scriptPath}`);
-      console.log(`🎵 Audio:   ${audioPath}`);
-      console.log(`🎬 Video:   ${videoPath}`);
-      if (subtitles) {
-        console.log(`💬 Subtitles EN: ${subtitles.englishPath}${subtitles.timed ? '' : ' (estimated timing)'}`);
-        if (subtitles.frenchPath) console.log(`💬 Subtitles FR: ${subtitles.frenchPath}`);
-      }
-      console.log(`\n✨ Your video is ready to upload to YouTube!\n`);
-
-      // Optional: Cleanup assets to save space
-      // await this.assetDownloader.cleanup(downloadedAssets);
-
-      return videoPath;
-
-    } catch (error) {
-      console.error('\n❌ Pipeline failed:', error);
-      throw error;
-    }
+    return {
+      videoPath,
+      scriptPath,
+      audioPath,
+      audioDuration,
+      narrationText,
+      subtitles,
+      aiImages: assets.filter(a => a.source === 'ai').length
+    };
   }
 
   /**
@@ -348,67 +307,6 @@ export class FullVideoPipeline {
     }
   }
 
-  private async generateScriptAndAudioWithContract(
-    channel: Channel,
-    topic: string,
-    projectId: string
-  ): Promise<{ script: VideoScript; audioPath: string; audioDuration: number; narrationText: string }>
-  {
-    const minSeconds = 9 * 60;
-    const maxSeconds = 12 * 60;
-
-    const attempts = 3;
-    let mode: 'normal' | 'expand' | 'compress' = 'normal';
-    let targetWordCount = { min: 1500, max: 1800 };
-
-    let lastScript: VideoScript | null = null;
-    let lastAudioPath: string | null = null;
-    let lastDuration = 0;
-    let lastNarration = '';
-
-    for (let i = 1; i <= attempts; i++) {
-      console.log(`   ↳ Attempt ${i}/${attempts} (${mode})`);
-      const script = await this.scriptGenerator.generateScript(channel, topic, { mode, targetWordCount });
-
-      // Build narration with branding injected at safe moments.
-      const narrationText = this.buildNarrationWithBranding(channel, script);
-
-      const audioPath = await this.voiceGeneratorFactory.generateAudio(
-        narrationText,
-        channel.voice,
-        `${projectId}.mp3`
-      );
-      const audioDuration = await this.probeDurationSeconds(audioPath);
-
-      lastScript = script;
-      lastAudioPath = audioPath;
-      lastDuration = audioDuration;
-      lastNarration = narrationText;
-
-      if (audioDuration >= minSeconds && audioDuration <= maxSeconds) {
-        // Use actual audio duration as source-of-truth
-        script.duration = Math.round(audioDuration);
-        return { script, audioPath, audioDuration, narrationText };
-      }
-
-      if (audioDuration < minSeconds) {
-        mode = 'expand';
-        targetWordCount = { min: 1700, max: 2000 };
-      } else if (audioDuration > maxSeconds) {
-        mode = 'compress';
-        targetWordCount = { min: 1350, max: 1550 };
-      }
-    }
-
-    if (!lastScript || !lastAudioPath) {
-      throw new Error('Unable to generate script/audio');
-    }
-
-    // Best-effort: return last attempt but still enforce script.duration to audio
-    lastScript.duration = Math.round(lastDuration);
-    return { script: lastScript, audioPath: lastAudioPath, audioDuration: lastDuration, narrationText: lastNarration };
-  }
-
   private buildNarrationWithBranding(channel: Channel, script: VideoScript): string {
     const sting = channel.branding?.stingText?.replace('{ChannelName}', channel.name);
     const softCta = channel.branding?.softCtaText;
@@ -450,9 +348,9 @@ export class FullVideoPipeline {
   }
 
   /** AI images when VISUAL_SOURCE resolves to "ai" (KIE_API_KEY or FAL_KEY set), Pexels/local library otherwise. */
-  private async collectVisuals(channel: Channel, topic: string, requests: VisualRequest[]) {
+  private async collectVisuals(channel: Channel, topic: string, requests: VisualRequest[], artDirection?: string) {
     if (resolveVisualSource() === 'ai') {
-      return this.aiVisualCollector.collect(channel, topic, requests);
+      return this.aiVisualCollector.collect(channel, topic, requests, artDirection);
     }
     return this.assetCollector.collectAssetsForTimeline(requests);
   }
@@ -484,17 +382,17 @@ export class FullVideoPipeline {
     const outroTeaserText = channel.branding?.outroTeaserText?.trim();
     const finalCtaText = channel.branding?.finalCtaText?.trim();
 
-    const stingQuery = channel.id === 'classified-files'
-      ? 'classified dossier files archive evidence'
+    const stingQuery = channel.id === 'failure-point'
+      ? 'engineering blueprint technical drawing steel structure'
       : channel.id === 'human-odyssey'
-        ? 'ancient map parchment artifact archaeology'
-        : 'futuristic interface hologram abstract technology';
+        ? 'old map parchment everyday objects museum'
+        : 'corporate headquarters glass tower city skyline';
 
-    const outroQuery = channel.id === 'classified-files'
-      ? 'surveillance camera night city evidence board'
+    const outroQuery = channel.id === 'failure-point'
+      ? 'abandoned industrial site overcast memorial'
       : channel.id === 'human-odyssey'
-        ? 'cinematic landscape ruins sunset ancient civilization'
-        : 'space galaxy futuristic city night cinematic';
+        ? 'cinematic historic village street sunset'
+        : 'empty boardroom city lights night cinematic';
 
     type Segment = {
       label: string;
@@ -698,33 +596,33 @@ export class FullVideoPipeline {
       ];
     }
 
-    if (theme === 'mysterious') {
+    if (theme === 'industrial') {
       if (preferredType === 'video') {
         return [
           base,
-          `${base} surveillance footage`,
-          `${base} night b-roll`
+          `${base} industrial b-roll`,
+          `${base} engineering site`
         ];
       }
       return [
         base,
-        `${base} evidence board`,
-        `${base} classified document`
+        `${base} engineering blueprint`,
+        `${base} industrial structure`
       ];
     }
 
-    // sci-fi
+    // corporate
     if (preferredType === 'video') {
       return [
         base,
         `${base} cinematic b-roll`,
-        `${base} futuristic city`
+        `${base} business district`
       ];
     }
     return [
       base,
-      `${base} futuristic interface`,
-      `${base} hologram`
+      `${base} corporate office`,
+      `${base} stock market chart`
     ];
   }
 

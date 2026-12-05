@@ -54,7 +54,7 @@ export interface ChannelBranding {
 }
 
 export interface ChannelStyle {
-  theme: 'sci-fi' | 'historical' | 'mysterious';
+  theme: 'corporate' | 'historical' | 'industrial';
   musicGenre: string;
   visualStyle: string;
   colorGrading: string;

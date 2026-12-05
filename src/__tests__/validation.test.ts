@@ -15,7 +15,7 @@ describe('API Validation Schemas', () => {
   describe('generateVideoSchema', () => {
     it('should accept valid input', () => {
       const input = {
-        channelId: 'what-if',
+        channelId: 'rise-and-ruin',
         topic: 'What if humans could fly?',
         mode: 'full',
         enableMusic: true,
@@ -34,9 +34,14 @@ describe('API Validation Schemas', () => {
       expect(result.success).toBe(false);
     });
 
+    it('should accept a missing topic (the showrunner picks one)', () => {
+      const result = generateVideoSchema.safeParse({ channelId: 'rise-and-ruin' });
+      expect(result.success).toBe(true);
+    });
+
     it('should reject topic too short', () => {
       const input = {
-        channelId: 'what-if',
+        channelId: 'rise-and-ruin',
         topic: 'ab'
       };
       const result = generateVideoSchema.safeParse(input);
@@ -45,7 +50,7 @@ describe('API Validation Schemas', () => {
 
     it('should reject topic too long', () => {
       const input = {
-        channelId: 'what-if',
+        channelId: 'rise-and-ruin',
         topic: 'a'.repeat(501)
       };
       const result = generateVideoSchema.safeParse(input);
@@ -54,7 +59,7 @@ describe('API Validation Schemas', () => {
 
     it('should default mode to full', () => {
       const input = {
-        channelId: 'what-if',
+        channelId: 'rise-and-ruin',
         topic: 'What if humans could fly?'
       };
       const result = generateVideoSchema.safeParse(input);
@@ -66,7 +71,7 @@ describe('API Validation Schemas', () => {
 
     it('should reject invalid mode', () => {
       const input = {
-        channelId: 'what-if',
+        channelId: 'rise-and-ruin',
         topic: 'What if humans could fly?',
         mode: 'invalid'
       };

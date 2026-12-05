@@ -11,9 +11,11 @@ export interface YouTubeChannelTarget {
 }
 
 export const youtubeChannels: Record<string, YouTubeChannelTarget> = {
-  'what-if': { youtubeChannelId: 'UCg5KvEQBZ90dsk5O0lXlqeg', handle: '@WhatIfScienceDoc', categoryId: '27' },
-  'human-odyssey': { youtubeChannelId: 'UCWzrIQhDt6IKyVHroDoRWGw', handle: '@HumanOdysseyDoc', categoryId: '27' },
-  'classified-files': { youtubeChannelId: 'UCp3fqxkp3kgFJu33gpdcUtA', handle: '@ClassifiedFilesDoc', categoryId: '24' }
+  // Ex-"What If" channel: rename it and its handle in YouTube Studio before the first upload.
+  'rise-and-ruin': { youtubeChannelId: 'UCg5KvEQBZ90dsk5O0lXlqeg', handle: '@RiseAndRuinDoc', categoryId: '27' },
+  // Ex-"Classified Files" channel: rename it and its handle in YouTube Studio before the first upload.
+  'failure-point': { youtubeChannelId: 'UCp3fqxkp3kgFJu33gpdcUtA', handle: '@FailurePointDoc', categoryId: '27' },
+  'human-odyssey': { youtubeChannelId: 'UCWzrIQhDt6IKyVHroDoRWGw', handle: '@HumanOdysseyDoc', categoryId: '27' }
 };
 
 /** Infer the ChrisStudio channel from an output file name like "human-odyssey-1732700000000.mp4". */

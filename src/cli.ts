@@ -3,6 +3,7 @@ import { ScriptGenerator } from './services/script-generator.js';
 import { VoiceGeneratorFactory } from './services/voice-generator-factory.js';
 import { VoiceGenerator } from './services/voice-generator.js';
 import { FullVideoPipeline } from './workflows/full-video-pipeline.js';
+import { ProductionDirector } from './studio/production-director.js';
 import { channels } from './config/channels.js';
 
 async function main() {
@@ -10,10 +11,11 @@ async function main() {
   const command = args[0];
 
   switch (command) {
-    case 'full':
-      // Full pipeline: script + audio + assets + video
-      const fullChannelId = args[1] || 'what-if';
-      const fullTopic = args.slice(2).join(' ') || 'What if AI became conscious tomorrow?';
+    case 'full': {
+      // Full studio production: showrunner → research → script & reviews → post-production → compliance.
+      // Without a topic, the channel's showrunner picks one.
+      const fullChannelId = args[1] || 'rise-and-ruin';
+      const fullTopic = args.slice(2).join(' ') || undefined;
 
       const fullChannel = channels[fullChannelId];
       if (!fullChannel) {
@@ -22,16 +24,17 @@ async function main() {
         process.exit(1);
       }
 
-      console.log('\n🎬 Full Video Generation Pipeline');
-      console.log('This will generate: Script → Audio → Assets → Video\n');
-
-      const pipeline = new FullVideoPipeline();
-      await pipeline.generateVideo(fullChannel, fullTopic);
+      console.log(`\n🎬 ChrisStudio — production for ${fullChannel.name}`);
+      const outcome = await new ProductionDirector().produce(fullChannel, { topic: fullTopic });
+      console.log(`\n📋 Status: ${outcome.status}${outcome.reason ? ` — ${outcome.reason}` : ''}`);
+      console.log(`📁 Review packet: output/productions/${outcome.projectId}/review.md`);
+      if (outcome.status !== 'awaiting_approval') process.exit(1);
       break;
+    }
 
     case 'generate':
-      const channelId = args[1] || 'what-if';
-      const topic = args.slice(2).join(' ') || 'What if humans could live forever?';
+      const channelId = args[1] || 'rise-and-ruin';
+      const topic = args.slice(2).join(' ') || 'How Blockbuster lost to Netflix';
 
       console.log(`\n🎬 ChrisStudio`);
       console.log(`${'='.repeat(50)}\n`);
@@ -85,7 +88,7 @@ async function main() {
     case 'recompose':
       // Recompose from existing script/audio — skips regeneration, saves API cost
       // Usage: npm run recompose [channelId] [projectId] [topic]
-      const recomposeChannelId = args[1] || 'what-if';
+      const recomposeChannelId = args[1] || 'rise-and-ruin';
       const recomposeProjectId = args[2];
       const recomposeTopic = args.slice(3).filter(a => a !== '--new-images').join(' ') || recomposeProjectId;
 
@@ -147,8 +150,8 @@ async function main() {
         console.log(`  ${id.padEnd(20)} - ${ch.name} (${ch.voice.provider})`);
       });
       console.log('\nExamples:');
-      console.log('  npm run generate:full what-if "What if AI became conscious tomorrow?"');
-      console.log('  npm run generate what-if "What if gravity suddenly stopped?"\n');
+      console.log('  npm run generate:full rise-and-ruin "How Blockbuster lost to Netflix"');
+      console.log('  npm run generate failure-point "The Hyatt Regency walkway collapse"\n');
   }
 }
 

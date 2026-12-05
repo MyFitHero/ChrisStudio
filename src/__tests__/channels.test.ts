@@ -3,9 +3,7 @@ import { channels } from '../config/channels.js';
 
 describe('Channel Configuration', () => {
   it('should have all required channels', () => {
-    expect(channels).toHaveProperty('what-if');
-    expect(channels).toHaveProperty('human-odyssey');
-    expect(channels).toHaveProperty('classified-files');
+    expect(Object.keys(channels).sort()).toEqual(['failure-point', 'human-odyssey', 'rise-and-ruin']);
   });
 
   describe.each(Object.entries(channels))('Channel: %s', (channelId, channel) => {
@@ -18,7 +16,7 @@ describe('Channel Configuration', () => {
     it('should have valid style configuration', () => {
       expect(channel.style).toBeDefined();
       expect(channel.style.theme).toBeDefined();
-      expect(['sci-fi', 'historical', 'mysterious']).toContain(channel.style.theme);
+      expect(['corporate', 'historical', 'industrial']).toContain(channel.style.theme);
       expect(channel.style.musicGenre).toBeDefined();
       expect(channel.style.visualStyle).toBeDefined();
       expect(channel.style.colorGrading).toBeDefined();
@@ -101,14 +99,25 @@ describe('Channel Configuration', () => {
     });
   });
 
-  describe('what-if channel specifics', () => {
-    it('should have sci-fi theme', () => {
-      expect(channels['what-if'].style.theme).toBe('sci-fi');
+  describe('rise-and-ruin channel specifics', () => {
+    it('should have corporate theme', () => {
+      expect(channels['rise-and-ruin'].style.theme).toBe('corporate');
     });
 
     it('should use ElevenLabs voice', () => {
-      expect(channels['what-if'].voice.provider).toBe('elevenlabs');
-      expect(channels['what-if'].voice.voiceId).toBe('gnPxliFHTp6OK6tcoA6i');
+      expect(channels['rise-and-ruin'].voice.provider).toBe('elevenlabs');
+      expect(channels['rise-and-ruin'].voice.voiceId).toBe('gnPxliFHTp6OK6tcoA6i');
+    });
+  });
+
+  describe('failure-point channel specifics', () => {
+    it('should have industrial theme', () => {
+      expect(channels['failure-point'].style.theme).toBe('industrial');
+    });
+
+    it('should use ElevenLabs voice', () => {
+      expect(channels['failure-point'].voice.provider).toBe('elevenlabs');
+      expect(channels['failure-point'].voice.voiceId).toBe('2gPFXx8pN3Avh27Dw5Ma');
     });
   });
 
@@ -123,14 +132,8 @@ describe('Channel Configuration', () => {
     });
   });
 
-  describe('classified-files channel specifics', () => {
-    it('should have mysterious theme', () => {
-      expect(channels['classified-files'].style.theme).toBe('mysterious');
-    });
-
-    it('should use ElevenLabs voice', () => {
-      expect(channels['classified-files'].voice.provider).toBe('elevenlabs');
-      expect(channels['classified-files'].voice.voiceId).toBe('2gPFXx8pN3Avh27Dw5Ma');
-    });
+  it('gives each channel its own visual style', () => {
+    const styles = Object.values(channels).map(c => c.aiImageStyle);
+    expect(new Set(styles).size).toBe(styles.length);
   });
 });

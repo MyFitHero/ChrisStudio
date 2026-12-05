@@ -2,15 +2,16 @@
 const socket = io();
 const $ = (id) => document.getElementById(id);
 
-const CHANNEL_ORDER = ['what-if', 'human-odyssey', 'classified-files'];
+const CHANNEL_ORDER = ['rise-and-ruin', 'failure-point', 'human-odyssey'];
 const state = {
     channels: [],          // [{id, name, description}]
-    channel: localStorage.getItem('cs.channel') || 'what-if',
+    channel: CHANNEL_ORDER.includes(localStorage.getItem('cs.channel')) ? localStorage.getItem('cs.channel') : 'rise-and-ruin',
     videos: [],
     ytChannels: [],
     jobId: null,
     publishItem: null,
     publishJobId: null,
+    reviewItem: null,
     month: new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 };
 
@@ -85,12 +86,13 @@ $('suggestions').addEventListener('click', (e) => {
     $('suggestions').hidden = true;
 });
 
+// The production journal prints "[role] ..." lines; each role belongs to one step of the studio.
 const STEP_MARKERS = [
-    ['script', /STEP 1\/5/],
-    ['images', /STEP 3\/5/],
-    ['download', /STEP 4\/5/],
-    ['edit', /STEP 5\/5/],
-    ['subtitles', /Writing EN|Subtitles EN/]
+    ['brief', /\[(showrunner|compliance)\] (Commande|Sujet)/],
+    ['research', /\[researcher\]|\[production-director\] Dossier de recherche/],
+    ['script', /\[(scriptwriter|fact-checker|story-editor)\]/],
+    ['render', /\[(art-director|post-production)\]|Voice: recording/],
+    ['final', /\[(localization|packaging)\]|\[compliance\] \d+ contrôles/]
 ];
 
 function setStep(step) {
@@ -111,7 +113,7 @@ function appendLog(line) {
 
 $('generateBtn').addEventListener('click', async () => {
     const topic = $('topic').value.trim();
-    if (topic.length < 3) {
+    if (topic && topic.length < 3) {
         $('topic').focus();
         return;
     }
@@ -119,13 +121,15 @@ $('generateBtn').addEventListener('click', async () => {
     $('progress').hidden = false;
     $('log').textContent = '';
     $('progressStatus').className = 'progress-status';
-    $('progressStatus').textContent = `${channelName(state.channel)} — « ${topic} ». Compter 10 à 20 minutes.`;
-    setStep('script');
+    $('progressStatus').textContent = topic
+        ? `${channelName(state.channel)} — « ${topic} ». Compter 20 à 40 minutes.`
+        : `${channelName(state.channel)} — le showrunner choisit le sujet. Compter 20 à 40 minutes.`;
+    setStep('brief');
     try {
         const data = await getJson('/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ channelId: state.channel, topic })
+            body: JSON.stringify(topic ? { channelId: state.channel, topic } : { channelId: state.channel })
         });
         state.jobId = data.jobId;
         socket.emit('subscribe', data.jobId);
@@ -145,7 +149,7 @@ socket.on('progress', (data) => {
 socket.on('complete', (data) => {
     if (data.jobId && data.jobId !== state.jobId) return;
     document.querySelectorAll('#steps li').forEach((li) => { li.classList.remove('active'); li.classList.add('done'); });
-    $('progressStatus').textContent = 'Vidéo prête. Elle apparaît dans la liste ci-dessous.';
+    $('progressStatus').textContent = 'Vidéo prête : ouvre son dossier de relecture dans la liste ci-dessous, puis approuve-la ou renvoie-la.';
     $('generateBtn').disabled = false;
     loadVideos();
 });
@@ -153,18 +157,40 @@ socket.on('complete', (data) => {
 socket.on('error', (data) => {
     if (data?.jobId && data.jobId !== state.jobId) return;
     $('progressStatus').className = 'progress-status error';
-    $('progressStatus').textContent = `Échec : ${data?.error || 'erreur inconnue'} (détails dans le journal).`;
+    $('progressStatus').textContent = `${data?.error || 'Erreur inconnue'} (détails dans le journal et le dossier de relecture).`;
     $('generateBtn').disabled = false;
+    loadVideos();
 });
 
 /* ---------------- Videos ---------------- */
+const PRODUCTION_STATUS = {
+    in_production: ['generated', 'En production'],
+    awaiting_approval: ['awaiting', 'À valider'],
+    changes_requested: ['incomplete', 'En révision'],
+    approved: ['approved', 'Approuvée'],
+    escalated: ['escalated', 'Escaladée'],
+    failed: ['escalated', 'Échec']
+};
+
 function videoStatus(v) {
     if (v.youtube) {
         const privacy = { private: 'privée', unlisted: 'non répertoriée', public: 'publique' }[v.youtube.privacy] || v.youtube.privacy;
         return `<a class="status published" href="${esc(v.youtube.url)}" target="_blank" rel="noopener">Sur YouTube (${esc(privacy)})</a>`;
     }
+    if (v.production) {
+        const [cls, label] = PRODUCTION_STATUS[v.production.status] || ['generated', v.production.status];
+        const title = v.production.escalation ? ` title="${esc(v.production.escalation)}"` : '';
+        return `<span class="status ${cls}"${title}>${label}</span>`;
+    }
     if (!v.hasVideo) return '<span class="status incomplete">Incomplète</span>';
-    return '<span class="status generated">Générée</span>';
+    return '<span class="status generated">Hors studio</span>';
+}
+
+function videoAction(v, i) {
+    const status = v.production?.status;
+    if (status === 'awaiting_approval') return `<button class="btn small primary" data-review="${i}" type="button">Valider</button>`;
+    if (status === 'approved' && v.hasVideo && !v.youtube) return `<button class="btn small" data-publish="${i}" type="button">Publier</button>`;
+    return '';
 }
 
 function renderVideos() {
@@ -176,6 +202,7 @@ function renderVideos() {
     body.innerHTML = state.videos.map((v, i) => {
         const files = [
             v.videoPath && `<a href="${esc(v.videoPath)}" target="_blank">Vidéo</a>`,
+            v.production && `<a href="${esc(v.production.reviewUrl)}" target="_blank">Dossier</a>`,
             v.scriptPath && `<a href="${esc(v.scriptPath)}" target="_blank">Script</a>`,
             v.subtitles?.fr && `<a href="${esc(v.subtitles.fr)}" download>Sous-titres FR</a>`,
             v.subtitles?.en && `<a href="${esc(v.subtitles.en)}" download>EN</a>`
@@ -185,7 +212,7 @@ function renderVideos() {
             <td class="muted">${new Date(v.timestamp).toLocaleDateString('fr-FR')}</td>
             <td>${videoStatus(v)}</td>
             <td><div class="files">${files}</div></td>
-            <td class="num">${v.hasVideo ? `<button class="btn small" data-publish="${i}" type="button">Publier</button>` : ''}</td>
+            <td class="num">${videoAction(v, i)}</td>
         </tr>`;
     }).join('');
 }
@@ -194,6 +221,7 @@ async function loadVideos() {
     try {
         state.videos = await getJson('/api/history');
         renderVideos();
+        loadBudget();
         if (!$('view-calendrier').hidden) renderCalendar();
     } catch (err) {
         $('videosBody').innerHTML = `<tr><td colspan="5" class="muted">Erreur : ${esc(err.message)}</td></tr>`;
@@ -247,6 +275,54 @@ $('channelsList').addEventListener('click', async (e) => {
 });
 
 /* ---------------- Publish ---------------- */
+/* ---------------- Executive review ---------------- */
+const reviewDialog = $('reviewDialog');
+
+$('videosBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-review]');
+    if (!btn) return;
+    const item = state.videos[Number(btn.dataset.review)];
+    state.reviewItem = item;
+    $('reviewTitle').textContent = `${channelName(item.channel)} — ${item.title}`;
+    $('reviewLink').href = item.production.reviewUrl;
+    $('reviewNotes').value = '';
+    $('reviewNotice').textContent = '';
+    reviewDialog.showModal();
+});
+
+async function decide(action) {
+    const item = state.reviewItem;
+    const notes = $('reviewNotes').value.trim();
+    if (action === 'revise' && notes.length < 3) {
+        $('reviewNotice').textContent = 'Écris ce qu\'il faut changer : tes notes deviennent des consignes obligatoires.';
+        $('reviewNotes').focus();
+        return;
+    }
+    try {
+        await getJson(`/api/productions/${encodeURIComponent(item.projectId)}/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(notes ? { notes } : {})
+        });
+        reviewDialog.close();
+        loadVideos();
+    } catch (err) {
+        $('reviewNotice').textContent = `Erreur : ${err.message}`;
+    }
+}
+
+$('approveBtn').addEventListener('click', () => decide('approve'));
+$('reviseBtn').addEventListener('click', () => decide('revise'));
+
+async function loadBudget() {
+    try {
+        const b = await getJson('/api/productions/budget');
+        $('budget').textContent = `Budget du mois : ${fmt(b.monthSpendEur)} € / ${fmt(b.monthlyBudgetEur)} €`;
+    } catch {
+        $('budget').textContent = '';
+    }
+}
+
 const dialog = $('publishDialog');
 
 $('videosBody').addEventListener('click', async (e) => {

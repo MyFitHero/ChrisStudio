@@ -5,10 +5,12 @@ export const generateVideoSchema = z.object({
     .string()
     .min(1, 'channelId is required')
     .max(50, 'channelId too long'),
+  /** Optional: when omitted, the channel's showrunner picks the topic. */
   topic: z
     .string()
     .min(3, 'topic must be at least 3 characters')
-    .max(500, 'topic must be at most 500 characters'),
+    .max(500, 'topic must be at most 500 characters')
+    .optional(),
   mode: z.enum(['full']).default('full'),
   enableMusic: z.boolean().optional(),
   enableVisualEffects: z.boolean().optional(),
@@ -52,7 +54,7 @@ export const youtubeUploadSchema = z.object({
 
 export const youtubePublishSchema = z.object({
   videoPath: z.string().min(1, 'videoPath is required'),
-  /** ChrisStudio channel id (what-if, human-odyssey, classified-files). Inferred from the file name when omitted. */
+  /** ChrisStudio channel id (rise-and-ruin, failure-point, human-odyssey). Inferred from the file name when omitted. */
   channel: z.string().optional(),
   metadata: z.object({
     title: z.string().min(1).max(100).optional(),
@@ -76,6 +78,14 @@ export const regenerateAssetsSchema = z.object({
   videoPath: z.string().min(1, 'videoPath is required'),
   forceImagesOnly: z.boolean().optional(),
   minClips: z.number().int().min(0).max(100).optional()
+});
+
+export const approveProductionSchema = z.object({
+  notes: z.string().max(4000).optional()
+});
+
+export const reviseProductionSchema = z.object({
+  notes: z.string().min(3, 'notes must explain what to change').max(4000)
 });
 
 export const idParamSchema = z.object({

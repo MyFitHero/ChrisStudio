@@ -3,6 +3,16 @@ import { writeFile, readFile, mkdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 
+// Launch cadence: 2 videos per week per channel (a steady, reviewable rhythm rather than mass production).
+const DEFAULT_SCHEDULES: VideoSchedule[] = [
+  { channelId: 'rise-and-ruin', weekday: 2, time: '15:00', enabled: true },
+  { channelId: 'rise-and-ruin', weekday: 5, time: '15:00', enabled: true },
+  { channelId: 'failure-point', weekday: 1, time: '17:00', enabled: true },
+  { channelId: 'failure-point', weekday: 4, time: '17:00', enabled: true },
+  { channelId: 'human-odyssey', weekday: 3, time: '16:00', enabled: true },
+  { channelId: 'human-odyssey', weekday: 6, time: '16:00', enabled: true }
+];
+
 export class SchedulerDatabase {
   private dbPath = './data/scheduler.json';
   private schedulesPath = './data/schedules.json';
@@ -23,23 +33,7 @@ export class SchedulerDatabase {
     }
     
     if (!existsSync(this.schedulesPath)) {
-      // Default: 3 videos per week per channel
-      const defaultSchedules: VideoSchedule[] = [
-        // What If - Monday, Wednesday, Friday at 10:00
-        { channelId: 'what-if', weekday: 1, time: '10:00', enabled: true },
-        { channelId: 'what-if', weekday: 3, time: '10:00', enabled: true },
-        { channelId: 'what-if', weekday: 5, time: '10:00', enabled: true },
-        
-        // Human Odyssey - Tuesday, Thursday, Saturday at 14:00
-        { channelId: 'human-odyssey', weekday: 2, time: '14:00', enabled: true },
-        { channelId: 'human-odyssey', weekday: 4, time: '14:00', enabled: true },
-        { channelId: 'human-odyssey', weekday: 6, time: '14:00', enabled: true },
-        
-        // Classified Files - Monday, Wednesday, Friday at 18:00
-        { channelId: 'classified-files', weekday: 1, time: '18:00', enabled: true },
-        { channelId: 'classified-files', weekday: 3, time: '18:00', enabled: true },
-        { channelId: 'classified-files', weekday: 5, time: '18:00', enabled: true },
-      ];
+      const defaultSchedules = DEFAULT_SCHEDULES;
       await this.saveSchedules(defaultSchedules);
     }
   }

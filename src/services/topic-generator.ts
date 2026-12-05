@@ -1,5 +1,6 @@
 import { generateText, parseJsonResponse } from './claude-client.js';
 import { Channel } from '../types/index.js';
+import { loadBible } from '../studio/documents.js';
 import logger from '../utils/logger.js';
 
 export interface TopicSuggestion {
@@ -78,8 +79,10 @@ export class TopicGenerator {
     return `Generate ONE compelling YouTube documentary topic.
 
 CHANNEL: "${channel.name}"
-THEME: ${channel.style.theme}
 DESCRIPTION: ${channel.description}
+
+CHANNEL BIBLE (promise, structure, preferred topics, forbidden topics):
+${loadBible(channel.id)}
 ${avoid}
 
 CRITERIA:
@@ -105,8 +108,10 @@ Reply only with the topic.`;
     return `Generate ${count} YouTube documentary topic suggestions.
 
 CHANNEL: "${channel.name}"
-THEME: ${channel.style.theme}
 DESCRIPTION: ${channel.description}
+
+CHANNEL BIBLE (promise, structure, preferred topics, forbidden topics):
+${loadBible(channel.id)}
 ${avoid}
 
 For each suggestion, provide:
@@ -120,8 +125,8 @@ Reply with exactly this JSON shape:
 {
   "topics": [
     {
-      "topic": "What if the Library of Alexandria Never Burned?",
-      "angle": "Alternative history with scientific speculation",
+      "topic": "How Kodak Invented Digital Photography, Then Buried It",
+      "angle": "The 1975 prototype and the margin decisions that killed it",
       "hooks": ["Hook 1", "Hook 2", "Hook 3"],
       "searchPotential": 8,
       "viralScore": 7
@@ -149,30 +154,30 @@ Reply with exactly this JSON shape:
 
   private getFallbackTopic(channel: Channel): string {
     const fallbacks: Record<string, string[]> = {
-      'what-if': [
-        'What if humans could photosynthesize like plants?',
-        'What if Earth had two moons?',
-        'What if the internet suddenly disappeared?',
-        'What if time travel was possible?',
-        'What if humans could breathe underwater?'
+      'rise-and-ruin': [
+        'How Blockbuster Lost to Netflix',
+        'How Nokia Went From Owning Phones to Selling Them Off',
+        'How Kodak Invented Digital Photography, Then Buried It',
+        'The Rise and Fall of BlackBerry',
+        'How Lego Came Back From the Edge of Bankruptcy'
+      ],
+      'failure-point': [
+        'The Hyatt Regency Walkway Collapse',
+        'Why the Tacoma Narrows Bridge Tore Itself Apart',
+        'The Great Boston Molasses Flood',
+        'The Piper Alpha Disaster',
+        'Ariane 5 Flight 501: The Software Bug That Destroyed a Rocket'
       ],
       'human-odyssey': [
-        'The Lost City That Changed History Forever',
-        'Ancient Technology That Still Baffles Scientists',
-        'The Mysterious Civilization That Vanished Overnight',
-        'How Ancient Humans Survived the Ice Age',
-        'The Discovery That Rewrote Human History'
-      ],
-      'classified-files': [
-        'The Conspiracy Theory That Turned Out To Be True',
-        'Declassified Documents Reveal Shocking Truth',
-        'The Mystery Behind the Missing Flight',
-        'Government Secrets Finally Exposed',
-        'The Cover-Up That Lasted Decades'
+        'A Day in the Life of a Roman Legionary',
+        'What Medieval Peasants Actually Ate',
+        'A Day in the Life of a Victorian London Factory Worker',
+        'How Sailors Lived on an 18th-Century Warship',
+        'A Day in the Life of an Egyptian Scribe'
       ]
     };
 
-    const channelFallbacks = fallbacks[channel.id] || fallbacks['what-if'];
+    const channelFallbacks = fallbacks[channel.id] || fallbacks['rise-and-ruin'];
     const randomIndex = Math.floor(Math.random() * channelFallbacks.length);
     return channelFallbacks[randomIndex];
   }

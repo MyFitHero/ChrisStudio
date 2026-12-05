@@ -11,16 +11,22 @@ const DEFAULT_STYLE = 'cinematic documentary still, photorealistic, dramatic lig
  * One Claude call per batch of beats keeps the visual story coherent and the cost low.
  */
 export class ImagePromptWriter {
-  async writePrompts(channel: Channel, topic: string, requests: VisualRequest[]): Promise<string[]> {
+  async writePrompts(channel: Channel, topic: string, requests: VisualRequest[], artDirection?: string): Promise<string[]> {
     const prompts: string[] = [];
     for (let start = 0; start < requests.length; start += BATCH_SIZE) {
       const batch = requests.slice(start, start + BATCH_SIZE);
-      prompts.push(...(await this.writeBatch(channel, topic, batch, start)));
+      prompts.push(...(await this.writeBatch(channel, topic, batch, start, artDirection)));
     }
     return prompts;
   }
 
-  private async writeBatch(channel: Channel, topic: string, batch: VisualRequest[], offset: number): Promise<string[]> {
+  private async writeBatch(
+    channel: Channel,
+    topic: string,
+    batch: VisualRequest[],
+    offset: number,
+    artDirection?: string
+  ): Promise<string[]> {
     const beats = batch.map((req, i) => ({
       index: i,
       narration: (req.narration || '').slice(0, 400),
@@ -29,7 +35,7 @@ export class ImagePromptWriter {
 
     const prompt = `You are the art director of the YouTube documentary channel "${channel.name}" (${channel.description}).
 Video topic: "${topic}"
-
+${artDirection ? `\nArt director's direction for this episode (follow it):\n${artDirection}\n` : ''}
 Below are consecutive shots of the video (${offset + 1} to ${offset + batch.length}). For each shot you get the narration heard while it is on screen and stock-footage keywords.
 Write one text-to-image prompt per shot that illustrates exactly what the narration is talking about at that moment.
 
@@ -39,6 +45,7 @@ Rules:
 - Historically and scientifically plausible; period-accurate clothing, architecture and technology.
 - Vary framing between consecutive shots so the edit does not feel repetitive; keep recurring characters and places consistent.
 - No text, captions, letters, logos or watermarks in the image. No gore.
+- Never depict a real, identifiable person realistically: use silhouettes, people seen from behind, hands, places and objects.
 - Do not include style words; a channel style is appended automatically.
 
 Shots:

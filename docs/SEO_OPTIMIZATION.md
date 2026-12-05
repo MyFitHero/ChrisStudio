@@ -66,7 +66,7 @@ Lors de la génération d'une vidéo, les métadonnées sont créées automatiqu
 
 ## 📋 Exemples de Métadonnées Générées
 
-### What If Channel
+### Rise & Ruin Channel
 
 **Sujet Original :** "What if humans could photosynthesize?"
 
@@ -134,7 +134,7 @@ Lors de la génération d'une vidéo, les métadonnées sont créées automatiqu
 
 ### 1. **Titres Accrocheurs**
 Le système utilise des formules éprouvées :
-- ❓ Questions : "What If...", "Why Did...", "How Does..."
+- ❓ Questions : "Rise & Ruin", "Why Did...", "How Does..."
 - 🔢 Chiffres : "10 Things...", "5 Reasons...", "Top 7..."
 - 😱 Émotionnel : "Shocking Truth", "You Won't Believe", "Secret..."
 - 🎯 Curiosité : "The Real Story", "What Really Happened", "Hidden..."

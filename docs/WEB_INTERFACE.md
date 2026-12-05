@@ -17,7 +17,7 @@ Le serveur sera disponible sur **http://localhost:3000**
 ## ✨ Fonctionnalités
 
 ### 1️⃣ Création de Vidéo
-- **Sélection de chaîne** : Choisissez parmi What If, Human Odyssey, ou Classified Files
+- **Sélection de chaîne** : Choisissez parmi Rise & Ruin, Failure Point ou The Human Odyssey
 - **Saisie du sujet** : Entrez votre idée de vidéo
 - **Mode de génération** : Vidéo complète ou Audio uniquement
 - **Lancement en un clic** 🚀
@@ -72,8 +72,8 @@ Récupère la liste des chaînes disponibles.
 ```json
 [
   {
-    "id": "what-if",
-    "name": "What If...",
+    "id": "rise-and-ruin",
+    "name": "Rise & Ruin",
     "description": "Hypothetical scenarios",
     "theme": "sci-fi"
   }
@@ -86,7 +86,7 @@ Lance la génération d'une vidéo.
 **Request:**
 ```json
 {
-  "channelId": "what-if",
+  "channelId": "rise-and-ruin",
   "topic": "What if AI became conscious?",
   "mode": "full"
 }
@@ -108,12 +108,12 @@ Récupère l'historique des vidéos générées.
 [
   {
     "id": "1736760000000",
-    "channel": "what-if",
+    "channel": "rise-and-ruin",
     "title": "What If AI Became Conscious?",
     "timestamp": 1736760000000,
     "hasVideo": true,
     "hasAudio": true,
-    "videoPath": "/output/videos/what-if-1736760000000.mp4"
+    "videoPath": "/output/videos/rise-and-ruin-1736760000000.mp4"
   }
 ]
 ```
