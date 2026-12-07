@@ -3,7 +3,11 @@ import { channels } from '../config/channels.js';
 import { extractText, parseJsonResponse } from '../services/claude-client.js';
 import { FalImageGenerator } from '../services/fal-image-generator.js';
 import { ImagePromptWriter } from '../services/image-prompt-writer.js';
-import { AiVisualCollector, resolveImageProvider, resolveVisualSource } from '../services/ai-visual-collector.js';
+import { AiVisualCollector, createImageGenerator, resolveImageProvider, resolveVisualSource } from '../services/ai-visual-collector.js';
+import { HfImageGenerator } from '../services/hf-image-generator.js';
+import { mkdtempSync, readFileSync } from 'fs';
+import os from 'os';
+import path from 'path';
 import { KieImageGenerator } from '../services/kie-image-generator.js';
 import { Asset, VisualRequest } from '../types/index.js';
 
@@ -169,5 +173,41 @@ describe('resolveImageProvider', () => {
     expect(resolveImageProvider({ FAL_KEY: 'f' })).toBe('fal');
     expect(resolveImageProvider({ KIE_API_KEY: 'k', IMAGE_PROVIDER: 'fal' })).toBe('fal');
     expect(resolveVisualSource({ KIE_API_KEY: 'k' })).toBe('ai');
+  });
+});
+
+describe('Hugging Face image provider (opt-in test)', () => {
+  it('is used only when IMAGE_PROVIDER=hf, never by default', () => {
+    expect(resolveImageProvider({ KIE_API_KEY: 'k', HF_TOKEN: 'h' })).toBe('kie');
+    expect(resolveImageProvider({ KIE_API_KEY: 'k', HF_TOKEN: 'h', IMAGE_PROVIDER: 'hf' })).toBe('hf');
+    expect(createImageGenerator({ IMAGE_PROVIDER: 'hf', HF_TOKEN: 'h' })).toBeInstanceOf(HfImageGenerator);
+    expect(resolveVisualSource({ HF_TOKEN: 'h' })).toBe('pexels');
+    expect(resolveVisualSource({ HF_TOKEN: 'h', IMAGE_PROVIDER: 'hf' })).toBe('ai');
+  });
+
+  it('saves the returned image bytes and returns a local path', async () => {
+    const outputDir = mkdtempSync(path.join(os.tmpdir(), 'hf-'));
+    const textToImage = vi.fn(async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }));
+    const generator = new HfImageGenerator({ token: 'h', outputDir, textToImage });
+
+    const file = await generator.generate('a roman fort at dawn');
+
+    expect(file.startsWith(outputDir)).toBe(true);
+    expect(file.endsWith('.jpg')).toBe(true);
+    expect(readFileSync(file)).toEqual(Buffer.from([1, 2, 3]));
+    expect(textToImage).toHaveBeenCalledWith(
+      expect.objectContaining({ inputs: 'a roman fort at dawn', parameters: { width: 1344, height: 768 } })
+    );
+  });
+
+  it('hands local files to the downloader as localPath', async () => {
+    const generator = { model: 'hf', generate: vi.fn(async () => './assets/downloads/hf-x.png') };
+    const promptWriter = { writePrompts: vi.fn(async () => ['P0 scene']) };
+    const fallback = { collectAssetsForTimeline: vi.fn(async () => [] as Asset[]) };
+    const collector = new AiVisualCollector(generator as any, promptWriter as any, fallback, 1);
+
+    const [asset] = await collector.collect(channel, 'Roman aqueducts', beats.slice(0, 1));
+
+    expect(asset).toMatchObject({ url: './assets/downloads/hf-x.png', localPath: './assets/downloads/hf-x.png', source: 'ai' });
   });
 });

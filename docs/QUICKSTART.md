@@ -63,6 +63,19 @@ VIDEO_BUDGET_EUR=15
 
 ---
 
+### Test facultatif : Hugging Face pour les images
+
+Pour comparer Hugging Face à kie.ai sur les mêmes images, sans toucher à la production :
+
+1. Crée un token sur https://huggingface.co/settings/tokens avec la permission « Make calls to Inference Providers ».
+2. Ajoute `HF_TOKEN=...` dans `.env`, en gardant `KIE_API_KEY`.
+3. Lance `npm run compare:images`, puis ouvre `output/image-compare/index.html` pour voir les 6 images de chaque fournisseur côte à côte.
+4. Compare le coût sur https://huggingface.co/settings/billing et sur ton tableau de bord kie.ai.
+
+Si Hugging Face te convainc, `IMAGE_PROVIDER=hf` l'utilise pour les vidéos. Sinon, ne change rien.
+
+---
+
 ## 4. Lancer le serveur
 
 ```bash

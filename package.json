@@ -20,7 +20,8 @@
     "recompose": "tsx src/cli.ts recompose",
     "voices": "tsx src/cli.ts voices",
     "check:keys": "tsx src/check-keys.ts",
-    "subtitles": "tsx src/cli.ts subtitles"
+    "subtitles": "tsx src/cli.ts subtitles",
+    "compare:images": "tsx src/tests/compare-image-providers.ts"
   },
   "keywords": [
     "youtube",
@@ -33,6 +34,7 @@
   "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",
+    "@huggingface/inference": "^4.14.2",
     "axios": "^1.7.9",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",

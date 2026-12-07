@@ -2,34 +2,38 @@ import { Asset, Channel, VisualRequest } from '../types/index.js';
 import { AssetCollector } from './asset-collector.js';
 import { FalImageGenerator } from './fal-image-generator.js';
 import { KieImageGenerator } from './kie-image-generator.js';
+import { HfImageGenerator } from './hf-image-generator.js';
 import { ImagePromptWriter } from './image-prompt-writer.js';
 import logger from '../utils/logger.js';
 
 export type VisualSource = 'ai' | 'pexels';
-export type ImageProvider = 'kie' | 'fal';
+export type ImageProvider = 'kie' | 'fal' | 'hf';
 
-/** Anything that turns a prompt into an image URL. */
+/** Anything that turns a prompt into an image: a URL, or a local file path (Hugging Face returns bytes). */
 export interface ImageGenerator {
   readonly model: string;
   generate(prompt: string): Promise<string>;
 }
 
-/** VISUAL_SOURCE=ai|pexels. Defaults to ai when KIE_API_KEY or FAL_KEY is set, pexels otherwise. */
+/** VISUAL_SOURCE=ai|pexels. Defaults to ai when an image provider key is set, pexels otherwise. */
 export function resolveVisualSource(env: NodeJS.ProcessEnv = process.env): VisualSource {
   const explicit = env.VISUAL_SOURCE?.trim().toLowerCase();
   if (explicit === 'ai' || explicit === 'pexels') return explicit;
-  return env.KIE_API_KEY || env.FAL_KEY ? 'ai' : 'pexels';
+  if (env.KIE_API_KEY || env.FAL_KEY) return 'ai';
+  return env.IMAGE_PROVIDER?.trim().toLowerCase() === 'hf' && env.HF_TOKEN ? 'ai' : 'pexels';
 }
 
-/** IMAGE_PROVIDER=kie|fal. Defaults to kie when KIE_API_KEY is set, fal otherwise. */
+/** IMAGE_PROVIDER=kie|fal|hf. Defaults to kie when KIE_API_KEY is set, fal otherwise; hf is opt-in only. */
 export function resolveImageProvider(env: NodeJS.ProcessEnv = process.env): ImageProvider {
   const explicit = env.IMAGE_PROVIDER?.trim().toLowerCase();
-  if (explicit === 'kie' || explicit === 'fal') return explicit;
+  if (explicit === 'kie' || explicit === 'fal' || explicit === 'hf') return explicit;
   return env.KIE_API_KEY ? 'kie' : 'fal';
 }
 
 export function createImageGenerator(env: NodeJS.ProcessEnv = process.env): ImageGenerator {
-  return resolveImageProvider(env) === 'kie' ? new KieImageGenerator() : new FalImageGenerator();
+  const provider = resolveImageProvider(env);
+  if (provider === 'hf') return new HfImageGenerator();
+  return provider === 'kie' ? new KieImageGenerator() : new FalImageGenerator();
 }
 
 /**
@@ -66,6 +70,8 @@ export class AiVisualCollector {
           results[i] = {
             type: 'image',
             url,
+            // A local file is reused as-is by AssetDownloader (no download).
+            ...(/^https?:\/\//i.test(url) ? {} : { localPath: url }),
             duration: req.durationSeconds,
             source: 'ai',
             category: 'episode_specific',
