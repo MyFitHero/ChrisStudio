@@ -343,3 +343,12 @@ describe('production director (quality gates)', () => {
     expect((await studio.ProductionJournal.load('rise-and-ruin-5')).record.revisions).toBe(1);
   });
 });
+
+describe('localization', () => {
+  it('pays for dubbed tracks only when DUB_LANGUAGES asks for them', async () => {
+    const { dubLanguages } = await import('../studio/roles/localization.js');
+    expect(dubLanguages({})).toEqual([]);
+    expect(dubLanguages({ DUB_LANGUAGES: 'fr,es' })).toEqual(['fr', 'es']);
+    expect(dubLanguages({ DUB_LANGUAGES: 'fr, xx' })).toEqual(['fr']);
+  });
+});

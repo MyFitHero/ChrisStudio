@@ -13,7 +13,7 @@ Christophe — Producteur exécutif (humain) : stratégie, budget, validation fi
     │   └── Rédacteur en chef : accroche, structure, rythme
     ├── Directeur artistique : direction visuelle de l'épisode
     ├── Post-production : voix ElevenLabs, images IA, montage FFmpeg, sous-titres
-    ├── Localisation : traductions et pistes audio FR / ES
+    ├── Localisation (option) : traductions et pistes audio FR / ES
     ├── Packaging : titre, miniature, description sourcée, chapitres, tags
     ├── Contrôleur de gestion : coût réel par vidéo, plafonds mensuels
     └── Conformité & QA (indépendant, droit de veto)
@@ -34,7 +34,7 @@ Les chartes sont dans `src/studio/charters/` et les bibles des chaînes dans `sr
 | 4c | Rédaction en chef (accroche ≥ 7/10) | Rédacteur en chef | Renvoi au scénariste |
 | 5 | Direction artistique | Directeur artistique | — |
 | 6 | Voix, images, montage, sous-titres | Post-production | — |
-| 7 | Pistes FR / ES | Localisation | Avertissement, ne bloque pas |
+| 7 | Pistes FR / ES (si `DUB_LANGUAGES=fr,es`) | Localisation | Avertissement, ne bloque pas |
 | 8 | Packaging YouTube | Packaging | — |
 | 9 | Contrôle final éditorial + technique | Conformité | Veto, escalade vers toi |
 | 10 | **Ta validation** | Toi | Renvoi avec tes notes |
@@ -60,7 +60,7 @@ Le script a droit à **3 versions au maximum** (la première et 2 renvois). Au-d
 - `review.md` : ton dossier de relecture.
 - Chaque livrable : `brief.json`, `research.json`, `script.json` et ses versions, `factcheck.json`, `editorial.json`, `art-direction.json`, `packaging.json`, `compliance.json`, `dubbed-tracks.json`.
 
-Les pistes doublées sont dans `output/videos/<id>.audio-fr.mp3` et `<id>.audio-es.mp3`. Elles s'importent dans YouTube Studio, rubrique « Langues », puis « Ajouter une piste audio ».
+Par défaut, aucune piste n'est payée : active le doublage automatique gratuit de YouTube sur la chaîne. Pour une vidéo qui marche, relance-la avec `DUB_LANGUAGES=fr,es` pour obtenir des pistes ElevenLabs de meilleure qualité. Elles sont dans `output/videos/<id>.audio-fr.mp3` et `<id>.audio-es.mp3`. Elles s'importent dans YouTube Studio, rubrique « Langues », puis « Ajouter une piste audio ».
 
 ## Budget
 

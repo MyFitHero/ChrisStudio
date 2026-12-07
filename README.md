@@ -6,7 +6,7 @@ Studio de production automatisee de videos YouTube style documentaire avec IA.
 
 ## Chaines
 
-Trois chaines en anglais, avec pistes audio FR et ES, choisies apres un audit des niches en decembre 2026. Chaque chaine a sa bible dans `src/studio/bibles/`.
+Trois chaines en anglais (doublage automatique YouTube, pistes ElevenLabs FR/ES en option), choisies apres un audit des niches en decembre 2026. Chaque chaine a sa bible dans `src/studio/bibles/`.
 
 ### 1. Rise & Ruin
 Comment les grandes entreprises montent, dominent puis s'effondrent (Kodak, Nokia, Blockbuster...). Une lecon de strategie par episode.
@@ -96,7 +96,7 @@ Ouvre **http://localhost:3000**
 1. Choisis ta chaine
 2. Entre un sujet, ou laisse vide : le showrunner choisit
 3. Clique « Lancer la production »
-4. Attends ~20-40 min (recherche, controles, montage, doublage)
+4. Attends ~20-40 min (recherche, controles, montage)
 5. Clique « Valider », lis le dossier de relecture, puis approuve ou renvoie avec tes notes
 6. Une fois approuvee, clique « Publier »
 
@@ -124,7 +124,7 @@ npm run test:video    # Test FFmpeg
 | Studio : roles, chartes, portes de qualite, journal | OK |
 | Recherche web sourcee + verification des faits | OK |
 | Validation humaine obligatoire avant publication | OK |
-| Pistes audio doublees FR / ES | OK |
+| Pistes audio doublees FR / ES (option `DUB_LANGUAGES`) | OK |
 | Controle du budget (mensuel et par video) | OK |
 | Generation de scripts IA (Claude Opus 5.5) | OK |
 | Images IA par plan (fal.ai / Flux) | OK |
@@ -219,10 +219,15 @@ assets/sfx/
 ## Cout estime par video
 
 - **Claude** : ~1-2 EUR (recherche web, script et revisions, controles, packaging)
-- **ElevenLabs** : ~1.50-4 EUR (narration EN + pistes FR et ES)
+- **ElevenLabs** : ~2 EUR (narration anglaise, ~11 000 caracteres)
 - **Images IA** : ~2-3 EUR (~90 images)
 - **Pexels** : gratuit
-- **Total** : ~6-8 EUR par video, soit ~160-210 EUR/mois a 2 videos/semaine/chaine
+- **Total** : ~5-7 EUR par video, soit ~130-180 EUR/mois a 2 videos/semaine/chaine
+- **Option pistes ElevenLabs FR + ES** (`DUB_LANGUAGES=fr,es`) : +4-5 EUR par video (~24 000 caracteres de plus)
+
+Volume ElevenLabs a prevoir : ~300 000 caracteres/mois sans doublage, ~900 000 avec. Choisis ton forfait en consequence (tarifs sur elevenlabs.io).
+
+Limite YouTube : tant que ton application Google n'est pas verifiee (audit YouTube), les videos envoyees par l'API restent **privees**. Tu les passes en public a la main dans YouTube Studio, ce qui colle a ta validation.
 
 Le cout reel de chaque video figure dans son dossier de relecture. Les plafonds se reglent avec `MONTHLY_BUDGET_EUR` et `VIDEO_BUDGET_EUR`.
 

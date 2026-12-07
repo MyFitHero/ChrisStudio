@@ -10,9 +10,12 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   it: 'Italian'
 };
 
-/** Languages for dubbed audio tracks (DUB_LANGUAGES, default "fr,es"; empty disables dubbing). */
+/**
+ * Languages for premium ElevenLabs dubbed tracks (DUB_LANGUAGES, e.g. "fr,es"). Off by default:
+ * YouTube's free auto-dubbing covers new videos; paid dubs are kept for videos that perform.
+ */
 export function dubLanguages(env: NodeJS.ProcessEnv = process.env): string[] {
-  const raw = env.DUB_LANGUAGES ?? 'fr,es';
+  const raw = env.DUB_LANGUAGES ?? '';
   return raw
     .split(',')
     .map(l => l.trim().toLowerCase())

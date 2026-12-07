@@ -30,7 +30,7 @@ const MAX_SCRIPT_DRAFTS = 3;
 const DURATION_RANGE_SECONDS = { min: 9 * 60, max: 13 * 60 };
 
 /** Rough per-stage estimates in EUR, used by the controller's budget gate before paying for a stage. */
-const STAGE_ESTIMATE_EUR = { research: 1.5, draft: 0.8, render: 5, localization: 2.5, review: 0.5 };
+const STAGE_ESTIMATE_EUR = { research: 1.5, draft: 0.8, render: 5, localization: 5, review: 0.5 };
 
 export class EscalationError extends Error {}
 

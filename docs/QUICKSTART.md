@@ -55,11 +55,11 @@ VIDEO_BUDGET_EUR=15
 | Service | Coût estimé |
 |---------|------------|
 | Anthropic (Claude Opus 5.5 : recherche, script, contrôles) | ~1–2 EUR |
-| ElevenLabs | ~0.50–1.50 EUR |
+| ElevenLabs (narration anglaise) | ~2 EUR |
 | kie.ai (~90 images IA) | ~2–3 EUR |
 | Pexels | Gratuit |
-| Pistes FR / ES | ~1,5–2,5 EUR |
-| **Total** | **~6–8 EUR** |
+| **Total** | **~5–7 EUR** |
+| Option pistes ElevenLabs FR + ES (`DUB_LANGUAGES=fr,es`) | +4–5 EUR |
 
 ---
 

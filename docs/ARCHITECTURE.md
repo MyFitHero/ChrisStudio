@@ -107,14 +107,14 @@ src/
 | Composant | Technologie | Coût |
 |-----------|-------------|------|
 | Recherche, scripts, contrôles | Claude Opus 5.5 (`@anthropic-ai/sdk`) | ~1–2 EUR |
-| Voix | ElevenLabs (`eleven_multilingual_v2`) | ~0.50–1.50 EUR |
+| Voix | ElevenLabs (`eleven_multilingual_v2`) | ~2 EUR |
 | Images IA (principal) | kie.ai (`z-image` par défaut) ou fal.ai | ~2–3 EUR (~90 images) |
 | Images stock (secours) | Pexels API | Gratuit |
 | Montage | FFmpeg | Gratuit |
 | Sous-titres | subtitle-generator.ts (interne) | Gratuit |
 | Upload | YouTube Data API v3 | Gratuit |
-| Pistes FR / ES | ElevenLabs + traduction Claude | ~1,5–2,5 EUR |
-| **Total estimé** | | **~6–8 EUR/vidéo** |
+| **Total estimé** | | **~5–7 EUR/vidéo** |
+| Option pistes FR / ES (`DUB_LANGUAGES=fr,es`) | ElevenLabs + traduction Claude | +4–5 EUR |
 
 ---
 

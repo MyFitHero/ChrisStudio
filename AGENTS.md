@@ -14,7 +14,7 @@ Une **société de production virtuelle** en Node.js/TypeScript : chaque vidéo 
 3. Documentaliste : recherche web sourcée
 4. Scénariste, puis vérificateur des faits, puis rédacteur en chef (2 renvois au maximum, ensuite escalade)
 5. Directeur artistique, puis post-production : voix ElevenLabs, images IA kie.ai/fal.ai, montage FFmpeg 1080p, sous-titres
-6. Localisation : pistes audio FR/ES pour l'audio multilingue de YouTube
+6. Localisation (option `DUB_LANGUAGES`) : pistes audio ElevenLabs FR/ES ; par défaut, doublage automatique gratuit de YouTube
 7. Packaging : titre, description sourcée, chapitres
 8. Conformité finale (veto), dossier de relecture, **approbation de Christophe**, publication
 
@@ -23,7 +23,7 @@ Une **société de production virtuelle** en Node.js/TypeScript : chaque vidéo 
 - `failure-point` — Catastrophes industrielles et techniques, ton sobre
 - `human-odyssey` — La vie quotidienne à travers l'histoire
 
-**Coût estimé par vidéo :** ~6–8 EUR avec les pistes FR/ES (plafonds `MONTHLY_BUDGET_EUR` et `VIDEO_BUDGET_EUR`)
+**Coût estimé par vidéo :** ~5–7 EUR, ou ~9–12 EUR avec les pistes ElevenLabs FR/ES (plafonds `MONTHLY_BUDGET_EUR` et `VIDEO_BUDGET_EUR`)
 
 ---
 
@@ -110,7 +110,7 @@ src/
 | Validation humaine obligatoire avant publication | OK |
 | Contrôleur de gestion (budget mensuel et par vidéo) | OK |
 | Images IA par plan (kie.ai / fal.ai) | OK |
-| Voix ElevenLabs + pistes doublées FR/ES | OK (pistes à importer dans YouTube Studio) |
+| Voix ElevenLabs + pistes doublées FR/ES | OK, désactivées par défaut (`DUB_LANGUAGES=fr,es`) |
 | Montage FFmpeg, sous-titres EN/FR | OK |
 | Upload YouTube (1 login par chaîne) | OK |
 | Musique de fond / SFX | En attente d'assets |

@@ -16,7 +16,7 @@ Un audit (3 recherches web, sources dans la conversation) a montré que seule la
 | Classified Files (mystères) | 5/10 | Abandonnée : saturée, risques true crime et conspirations |
 | The Human Odyssey | 7/10 | Gardée, recentrée sur la vie quotidienne |
 
-Les 3 chaînes retenues (en anglais, avec pistes audio FR/ES) :
+Les 3 chaînes retenues (en anglais ; doublage automatique YouTube, pistes ElevenLabs FR/ES en option) :
 - `rise-and-ruin` — **Rise & Ruin** : ascension et chute d'entreprises (8/10, meilleur RPM)
 - `failure-point` — **Failure Point** : catastrophes industrielles et techniques, ton sobre (8/10)
 - `human-odyssey` — **The Human Odyssey** : la vie quotidienne à travers l'histoire (7/10)
@@ -39,6 +39,17 @@ Depuis juillet 2025, YouTube démonétise le contenu IA « produit en masse ». 
 
 ---
 
+## Correction du 2026-12-07 : coût réel de la voix
+
+Une vidéo fait environ 11 000 caractères en anglais, et environ 35 000 avec les pistes FR et ES. Avec les doublages ElevenLabs, une vidéo coûte donc **9 à 12 €**, et non 6 à 8 €.
+
+Décision : le doublage ElevenLabs est **désactivé par défaut** (`DUB_LANGUAGES=` vide). On s'appuie sur le doublage automatique gratuit de YouTube, et on réserve les pistes payantes aux vidéos qui marchent.
+
+- Coût sans doublage : **5 à 7 € par vidéo**, soit 130 à 180 € par mois.
+- Volume ElevenLabs à prévoir : environ 300 000 caractères par mois.
+
+**Limite YouTube** : une application Google non vérifiée ne peut publier qu'en **privé**. Christophe passe les vidéos en public à la main dans Studio. On demandera l'audit YouTube plus tard.
+
 ## Ce qu'il faut pour produire les premières vidéos (lundi)
 
 1. **Clés dans `.env`** : `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `KIE_API_KEY` (ou `FAL_KEY`), `PEXELS_API_KEY`. Plafonds : `MONTHLY_BUDGET_EUR=400`, `VIDEO_BUDGET_EUR=15`.
@@ -46,8 +57,16 @@ Depuis juillet 2025, YouTube démonétise le contenu IA « produit en masse ». 
    - ex-« What If » (`UCg5KvEQBZ90dsk5O0lXlqeg`) → **Rise & Ruin**, handle `@RiseAndRuinDoc`
    - ex-« Classified Files » (`UCp3fqxkp3kgFJu33gpdcUtA`) → **Failure Point**, handle `@FailurePointDoc`
    - Si un autre handle est choisi, mettre à jour `src/config/youtube-channels.ts`.
-3. **YouTube OAuth** : déposer `secrets/youtube_oauth_client.json`, puis connecter chaque chaîne depuis le dashboard.
-4. **Première production test** : une vidéo par chaîne, pour vérifier le coût réel, la qualité du dossier de relecture et les pistes FR/ES.
+3. **YouTube OAuth** (Google Cloud Console) :
+   - créer un projet et activer « YouTube Data API v3 » ;
+   - écran de consentement de type « Externe », en mode test, avec le compte de Christophe comme testeur ;
+   - identifiant OAuth de type « Application Web », avec la redirection `http://localhost:3000/api/youtube/oauth/callback` ;
+   - enregistrer le JSON sous `secrets/youtube_oauth_client.json`, puis connecter chaque chaîne depuis le dashboard.
+4. **Premières productions** : 3 sujets par chaîne.
+   - Rise & Ruin : How Blockbuster Lost to Netflix ; How Kodak Invented Digital Photography, Then Buried It ; The Rise and Fall of BlackBerry.
+   - Failure Point : The Hyatt Regency Walkway Collapse ; Why the Tacoma Narrows Bridge Tore Itself Apart ; The Great Boston Molasses Flood.
+   - Human Odyssey : A Day in the Life of a Roman Legionary ; What Medieval Peasants Actually Ate ; A Day in the Life of a Victorian Factory Worker.
+   - Budget de la première semaine : environ 50 à 65 € pour 9 vidéos sans doublage.
 5. **Voix** : les voice IDs actuels sont repris des anciennes chaînes. Écouter un échantillon, et en changer dans `src/config/channels.ts` si le ton ne colle pas (sobre pour Failure Point).
 
 ---
